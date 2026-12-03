@@ -1,0 +1,79 @@
+---
+title: "The Economics of Knowledge Graph Extraction: Cloud Lite vs. Reasoning Models vs. Self-Hosted GPUs"
+date: 2026-01-23
+category: "Systems"
+takeaways:
+  - "On Few-NERD extraction benchmarks, Gemini Flash 2.0 Lite (~2.61s, $0.00006) and GPT-4.1-Nano capture ~85-95% of explicit entities, whereas Reasoning GPT-5 adds an 8x latency penalty (20.88s) and ~220x cost ($0.01321)."
+  - "Against a $537/month single-GPU host (Azure NCasT4_v3 T4 16GB VRAM) vs. batched Cloud Lite (~$0.00003/extraction), the breakeven point sits at 17.9M extractions/month—far beyond a single T4's ~2-3M/month physical ceiling."
+  - "Combine LLM exploratory extraction early with schema-locked GLiNER2 (CPU) later, guard Pydantic schemas + cross-family LLM judges, and cluster production thumbs-down queries with KNN to expand agent tools."
+soWhat: "Stop defaulting to reasoning LLMs or renting a single GPU hoping to beat API prices for KG preprocessing: run Cloud Lite models with prefix-first prompt caching + Batch APIs below 18M/month, reserve self-hosted T4/vLLM GPUs strictly for data residency constraints, and offload stable schemas to CPU GLiNER2."
+related:
+  - label: "Integrating Graph Knowledge into LLMs: From Multi-hop Linearization and GP-DPO to Token Information Bottlenecks"
+    href: "/writing/2026-02-12-graph-interview-07-wooyoung-kim-graph-llm/"
+  - label: "RDF vs. LPG Without Dogma: Global IRIs, 5-Step RDB Migration, and Why TentrisDB Bets on WCOJ + Hypertrie"
+    href: "/writing/2026-08-27-graph-interview-09-tobias-rebert-tentris-rdf-lpg/"
+tags: ["graphrag", "neo4j", "infinigraph", "ner", "gliner2", "llm-economics", "graph-interview"]
+summary: "Empirical benchmarks from Bryan Lee (Neo4j Solutions Architect): entity/relation extraction cost, speed, and breakeven limits across Gemini Flash Lite, GPT-5, quantized 7B/8B self-hosted GPUs, and CPU GLiNER2—plus Infinigraph 100TB property sharding."
+sourceNote: "40_Knowledge/outputs/2026-01-23-graph-interview-06-bryan-lee-kg-extraction.md"
+---
+
+import Diagram from '../../components/Diagram.astro';
+import Callout from '../../components/Callout.astro';
+
+In **Graph Interview #6** with **Graph User Group (GUG)**, **[Bryan Lee](https://www.linkedin.com/in/bryan-leezc/?ref=graphusergroup.com)** (Solutions Architect, Neo4j Singapore; see his [NER Trilemma essay](https://medium.com/@bryan.leezc/named-entity-recognition-ner-trilemma-balancing-cost-latency-accuracy-0be093fc8028?ref=graphusergroup.com)) benchmarked the real-world **Accuracy–Speed–Cost trilemma** of Knowledge Graph construction across Cloud Lite APIs, Reasoning models, self-hosted quantized models on CPU/GPU, and schema-driven CPU extraction (`GLiNER2`), after opening with Neo4j's new **`Infinigraph`** property-sharding scale-out architecture.
+
+## 1. Benchmark Matrix: Accuracy, Speed, and Unit Cost on Few-NERD
+
+Testing entity and relation extraction on ambiguous literary/factual prose (*"London is the fifth album by the British rock band Jesus Jones in 2001..."*, where classical `spaCy`/`NLTK` misclassifies `"London"` as a geopolitical location), Bryan measured seven configurations across managed APIs and two self-hosted rigs (**CPU: `128GB RAM, 12 vCPUs`** vs. **GPU: `Azure NCasT4_v3`, Tesla T4 `16GB vRAM, 28GB RAM, 4 vCPUs`**):
+
+| Model | Hosting / Rig | Accuracy Tier | Speed / Extraction | Cost / Inference | Production Verdict |
+|---|---|---|---:|---|---|
+| **`Gemini Flash 2.0 Lite`** | Cloud API | Excellent (`~85–95%` frontier) | **`2.61s`** (`~2.6s`) | **`$0.00006`** (`~$0.00003` batched) | **Default production pick** |
+| **`GPT-4.1-Nano`** | Cloud API | Excellent | `~2.6s` | `$0.00008` | Comparable fast Cloud Lite tier |
+| **`GPT-4.1-Mini`** | Cloud API | Exceptional | `3–5s` | `$0.00031` | Higher recall budget option |
+| **`GPT-5 (Reasoning)`** | Cloud API | Exceptional+ (implicit genres) | **`20.88s`** (`8x` slower) | **`$0.01321`** (`~220x` Flash Lite) | Overkill for bulk NER preprocessing |
+| **`Qwen-2.5-7B-Instruct-Q8_0`** | Self-hosted CPU / T4 GPU | Excellent | `~40.78s` CPU → **`7.43s` T4** (`1.31s` opt. async) | Fixed host (`~$537/mo` T4) | `~6x` GPU speedup; good quantized quality |
+| **`Llama-3.1-8B-Instruct-Q8_0`** | Self-hosted CPU / T4 GPU | Good | `~60.33s` CPU → **`8.12s` T4** | Fixed host | `~8x` GPU speedup |
+| **`NuExtract-3.8B-FP16`** | Self-hosted CPU / T4 GPU | Good (with schema) | `~66.15s` CPU → **`10.44s` T4** | Fixed host | `~6x` GPU speedup |
+
+<Callout type="note" title="Cross-Family Judge Rule & Cost Levers">
+Because NER labels (e.g., classifying `"Jesus Jones"` as `Band` vs `Organization`) vary non-deterministically across LLMs, human-tagged accuracy alone under-counts valid extractions. When automating scoring with `LLM-as-a-Judge`, avoid grading Gemini outputs with Gemini—self-bias skews scores—and use an independent family (e.g., Moonshot Kimi or DeepSeek). For Cloud APIs, Bryan recorded **100 OpenAI Batch requests completing in `1m 31s`** (halving per-token cost despite the 24h SLA) and stressed placing static schema/instructions strictly at the **prompt prefix** to maximize KV/prompt-cache hits.
+</Callout>
+
+## 2. The $537 Single-GPU Breakeven Fallacy
+
+Teams frequently deploy a dedicated cloud GPU instance expecting lower steady-state extraction bills. Plotting fixed monthly GPU cost against Cloud Lite API variable cost reveals a physical throughput wall:
+
+<Diagram title="Monthly Extraction Cost Breakeven: Single Tesla T4 ($537/mo) vs. Batched Gemini Flash 2.0 Lite ($0.00003)" caption="A single Tesla T4 saturates around ~2-3M extractions/month under async batching—nearly an order of magnitude shy of the 17.9M crossover needed to beat Cloud Lite pricing.">
+  <svg viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Breakeven plot comparing $537 single GPU fixed cost ceiling (~2-3M/month) against 17.9M Cloud Lite crossover">
+    <line x1="70" y1="180" x2="700" y2="180" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5"/>
+    <line x1="70" y1="25" x2="70" y2="180" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5"/>
+
+    <rect x="70" y="112" width="68" height="68" fill="var(--svg-amber)" fill-opacity="0.22" stroke="var(--svg-amber)" stroke-dasharray="4 3"/>
+    <text x="104" y="102" text-anchor="middle" fill="var(--svg-amber)" font-family="sans-serif" font-size="11" font-weight="bold">Single GPU Limit</text>
+    <text x="104" y="148" text-anchor="middle" fill="var(--svg-amber)" font-family="monospace" font-size="11">~2–3M/mo</text>
+
+    <line x1="70" y1="62" x2="680" y2="62" stroke="var(--svg-blue)" stroke-width="2.2"/>
+    <text x="360" y="52" text-anchor="middle" fill="var(--svg-blue)" font-family="monospace" font-size="12" font-weight="bold">Fixed T4 GPU Rig ($537 / month)</text>
+
+    <line x1="70" y1="180" x2="640" y2="42" stroke="var(--svg-green)" stroke-width="2.2"/>
+    <text x="380" y="128" fill="var(--svg-green)" font-family="sans-serif" font-size="11" font-weight="bold">Cloud Lite Variable Cost (~$0.00003/ext)</text>
+
+    <line x1="557" y1="62" x2="557" y2="180" stroke="currentColor" stroke-dasharray="4 3" stroke-opacity="0.5"/>
+    <circle cx="557" cy="62" r="5" fill="var(--svg-blue)"/>
+    <text x="557" y="198" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="11" font-weight="bold">17.9M Breakeven</text>
+    <text x="70" y="198" text-anchor="middle" fill="currentColor" opacity="0.7" font-family="monospace" font-size="10">0</text>
+    <text x="680" y="198" text-anchor="middle" fill="currentColor" opacity="0.7" font-family="monospace" font-size="10">20M/mo</text>
+  </svg>
+</Diagram>
+
+At `$0.00003` per batched Flash Lite extraction, `$537` buys **17.9 million extractions per month**. Even with parallel async scheduling improving single-T4 throughput (`~7.43s` baseline serial, `>2x` async), a single GPU saturates around **`2–3M` extractions/month**. Unless strict privacy/on-premise residency rules bar Cloud APIs, self-hosting a single GPU cannot break even against Lite API tiers.
+
+## 3. Production Pipeline Patterns: From Discovery to Maintenance
+
+Across attendee Q&amp;A (including host Yitae Jeong's dual `RDF (FIBO) + LPG` architecture demo in `FinDER` / `SEOCHO` and `Lettria Gemma 3` KG comparison), four engineering patterns emerged:
+
+1. **Two-Stage Schema Discovery → CPU `GLiNER2` Execution**: Use LLMs initially while domain schemas are still evolving, then freeze discovered entity/relation/JSON structures into **`GLiNER2`** (`entities + relations + structured dict` in one CPU pass) once schemas stabilize.
+2. **Enforce Schemas &amp; Treat Entity Resolution as Core Budget**: Wrap extractions with `Pydantic` / `Instructor` instead of prompt-only JSON requests, and invest post-processing cycles into **Entity Resolution** (`Levenshtein`/`Jaccard`, Neo4j `APOC`, or `GDS FastRP` embeddings) for incremental updates.
+3. **Neo4j Scale-Out via `Infinigraph` &amp; Context Memory**: Unlike Composite databases that shard subgraphs across instances, Neo4j **`Infinigraph`** (targeting up to `100 TB` graphs with ACID compliance) separates and horizontally shards **node/relationship properties**—particularly helpful when ingesting large vector embeddings—alongside agent memory integrations such as `Mem0` and `Zep`.
+4. **Post-Launch Production Loop**: Because pre-deployment evals never anticipate every real user query, attach lightweight **Thumbs Up / Thumbs Down** feedback to every GraphRAG answer and periodically cluster negative queries (`KNN` over question embeddings) to mint new targeted agent tools.

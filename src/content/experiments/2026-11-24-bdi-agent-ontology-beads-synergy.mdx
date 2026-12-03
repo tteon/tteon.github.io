@@ -35,11 +35,11 @@ import Callout from '../../components/Callout.astro';
 
 ## 1. Motivation: The Silent Failure Story That Demands Per-Agent Epistemics
 
-Suppose a scheduled job runs an experiment on a remote B200 GPU host (`newtonne-b200`) and exits non-zero:
+Suppose a scheduled job runs an experiment on a remote B200 GPU host (`remote-b200`) and exits non-zero:
 
 ```text
 exit_code = 1
-stderr    = "ssh: connect to host newtonne-b200 port 22: Connection timed out"
+stderr    = "ssh: connect to host remote-b200 port 22: Connection timed out"
 ```
 
 A downstream summarizer sees `exit_code = 1`, jumps to *"hypothesis refuted"*, and closes the shared tracker issue. Without an explicit record separating **raw environment observations** from **each agent's reasoning chain and justification**, bad conclusions propagate directly into task queues—and two agents end up claiming or closing the same task for contradictory reasons.

@@ -1,97 +1,117 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { graphInterview, graphUserGroup } from '../lib/profile';
+import { systems } from '../lib/systems';
 
-const systems = [
-  {
-    name: 'SEOCHO',
-    role: 'Ontology-First Graph Memory & Agent Runtime',
-    links: [
-      { label: 'Overview & Docs Link (/about/#seocho)', url: '/about/#seocho', external: false },
-      { label: 'GitHub', url: 'https://github.com/tteon/seocho', external: true },
-    ],
-    summary: 'Core middleware separating semantic validation, Bolt connection/query scheduling, and runtime routing across graph backends.',
-  },
-  {
-    name: 'Auto-Ontology Bench',
-    role: 'Postgres vs Neo4j Ontology Grounding Benchmark',
-    links: [{ label: 'GitHub', url: 'https://github.com/tteon/auto-ontology-bench', external: true }],
-    summary: '1,600-request paired McNemar evaluation measuring where explicit ontologies lift accuracy and where they regress multi-tier queries.',
-  },
-  {
-    name: 'GARE2E & Neo4j EE FinBench',
-    role: 'Graph Agentic RAG Evaluation & Integrity Replay',
-    links: [
-      { label: 'gare2e', url: 'https://github.com/tteon/gare2e', external: true },
-      { label: 'neo4j-ee-finbench', url: 'https://github.com/tteon/neo4j-ee-finbench', external: true },
-    ],
-    summary: 'End-to-end financial knowledge graph benchmarks with SHA-256 artifact manifests and reproducible offline replay analyzers.',
-  },
-  {
-    name: 'KV-Cache & GNN-LLM Lab',
-    role: 'LLM Inference Memory & GraphCoT Workload Studies',
-    links: [
-      { label: 'kvcache-lab', url: 'https://github.com/tteon/kvcache-lab', external: true },
-      { label: 'gnn-llm-lab', url: 'https://github.com/tteon/gnn-llm-lab', external: true },
-    ],
-    summary: 'Profiling KV-cache offloading, vLLM prefix/shared memory reuse, and hardware bottlenecks in iterative graph-reasoning agents.',
-  },
-];
+interface Talk {
+  event: string;
+  badge: string;
+  title: string;
+  url?: string;
+}
 
-const talks = [
-  { event: 'Nodes26', title: 'Neo4j Runtime Optimization, Rust Bolt Middleware & Ontology Context', url: 'https://github.com/tteon/nodes26' },
-  { event: 'AI Engineer NY 2026', title: 'Graph Agentic Systems & Ontology Engineering', url: 'https://github.com/tteon/AIEngineerNY26' },
-  { event: 'AI Summit 2026', title: 'Enterprise GraphRAG & Rust Harness Benchmarks', url: 'https://github.com/tteon/AISummit26' },
-  { event: 'KCC / KDD / KCS Tutorials', title: 'Hands-on GraphRAG, GraphCoT, and Knowledge Graph Tutorials', url: 'https://github.com/tteon/kcc2026-tutorial' },
+const talkGroups: { name: string; talks: Talk[] }[] = [
+  {
+    name: 'LLM Inference & Memory Systems',
+    talks: [
+      {
+        event: 'KCC 2026',
+        badge: 'Best Tutorial',
+        title: 'KV Cache Management for LLM Inference with LMCache',
+        url: 'https://github.com/tteon/kcc2026-tutorial',
+      },
+      {
+        event: 'vLLM Korea Meetup',
+        badge: 'Talk',
+        title: 'Next-Generation Memory Architecture: The Impact of CXL Memory on LMCache Multi-Process Mode',
+      },
+    ],
+  },
+  {
+    name: 'Knowledge Graphs & Agentic RAG',
+    talks: [
+      {
+        event: 'LoG 2026',
+        badge: 'Poster',
+        title: "Anchor, Don't Name: What an Ontology Actually Contributes to LLM-Built Knowledge Graphs",
+      },
+      {
+        event: 'NODES 2026',
+        badge: 'Sole Korean Speaker',
+        title: 'Ontology-Guided Graph Federation for Agentic RAG',
+        url: 'https://github.com/tteon/nodes26',
+      },
+      {
+        event: 'KGC 2026',
+        badge: 'Sole Korean Speaker',
+        title: 'Mastering Graph Agents: Unifying LPG & RDF Workflows with Opik for Financial GraphRAG',
+      },
+      {
+        event: 'AI Summit Seoul 2026',
+        badge: 'Panel Moderator',
+        title: 'Practical Applications of Ontology',
+        url: 'https://github.com/tteon/AISummit26',
+      },
+    ],
+  },
 ];
 ---
 
-<BaseLayout title="Projects & Talks — Yitae Jeong">
-  <div class="mb-10 max-w-2xl">
-    <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-2">PORTFOLIO</p>
-    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-2">Projects &amp; Talks</h1>
-    <p class="text-sm sm:text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
+<BaseLayout title="Projects & Talks — Yitae Jeong" description="Open-source systems, benchmarks, and talks by Yitae Jeong on CXL memory, LLM inference, knowledge graphs, and ontology-guided agents.">
+  <header class="mb-9 max-w-2xl">
+    <h1 class="mb-2 text-3xl font-semibold tracking-tight text-stone-950 dark:text-white">Projects &amp; Talks</h1>
+    <p class="leading-relaxed text-stone-600 dark:text-zinc-400">
       Open-source systems, benchmark harnesses, and technical talks across graph databases, ontology engineering, and LLM inference.
     </p>
-  </div>
+  </header>
 
-  <section class="mb-12">
-    <h2 class="text-lg font-semibold text-stone-950 dark:text-white mb-4">Open-Source Systems &amp; Benchmarks</h2>
-    <div class="divide-y divide-stone-200 dark:divide-zinc-800/80 border-t border-b border-stone-200 dark:border-zinc-800/80">
-      {systems.map((s) => (
-        <div class="py-5">
-          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 dark:text-zinc-100">{s.name}</h3>
-            <span class="font-mono text-xs text-stone-500 dark:text-zinc-400">{s.role}</span>
-          </div>
-          <p class="text-sm text-stone-600 dark:text-zinc-400 mb-3 leading-relaxed max-w-3xl">{s.summary}</p>
-          <div class="flex flex-wrap gap-4 font-mono text-xs">
-            {s.links.map((l) => (
-              <a
-                href={l.url}
-                target={l.external ? '_blank' : undefined}
-                rel={l.external ? 'noreferrer' : undefined}
-                class="text-blue-800 dark:text-cyan-400 hover:underline"
-              >
-                {l.label} {l.external ? '↗' : '→'}
-              </a>
+  <section class="mb-10">
+    <h2 class="mb-4 text-xl font-semibold text-stone-950 dark:text-white">Open-Source Systems &amp; Benchmarks</h2>
+    <div class="divide-y divide-stone-200 border-y border-stone-200 dark:divide-zinc-800 dark:border-zinc-800">
+      {systems.map(({ name, summary, focus, links }) => (
+        <article class="py-5">
+          <h3 class="mb-1.5 text-lg font-semibold text-stone-900 dark:text-zinc-100">{name}</h3>
+          <p class="text-sm text-stone-700 dark:text-zinc-300">{summary}</p>
+          <p class="mb-3 mt-1 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400"><strong>Focus</strong> · {focus}</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs">
+            {links.map(({ label, href }) => (
+              <a href={href} class="text-blue-800 hover:underline dark:text-cyan-400">{label} {href.startsWith('https:') ? '↗' : '→'}</a>
             ))}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   </section>
 
-  <section>
-    <h2 class="text-lg font-semibold text-stone-950 dark:text-white mb-4">Talks &amp; Tutorials</h2>
-    <div class="divide-y divide-stone-200 dark:divide-zinc-800/80 rounded-xl border border-stone-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40">
-      {talks.map((t) => (
-        <a href={t.url} target="_blank" rel="noreferrer" class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-5 py-4 hover:bg-stone-50 dark:hover:bg-zinc-800/30 transition-colors">
-          <div>
-            <span class="font-mono text-xs text-blue-800 dark:text-cyan-400">{t.event}</span>
-            <p class="text-sm font-medium text-stone-900 dark:text-zinc-100">{t.title}</p>
-          </div>
-          <span class="font-mono text-xs text-stone-400">Repo ↗</span>
-        </a>
+  <aside aria-labelledby="community" class="mb-10 rounded-xl border border-stone-200 bg-white/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+    <h2 id="community" class="mb-1 font-semibold text-stone-950 dark:text-white">Community</h2>
+    <p class="text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
+      I write and contribute at <a href={graphUserGroup} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">GraphUserGroup</a>
+      {' '}and host its <a href={graphInterview} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">Graph Interview</a> series.
+    </p>
+  </aside>
+
+  <section id="talks" class="scroll-mt-20">
+    <h2 class="mb-5 text-xl font-semibold text-stone-950 dark:text-white">Conference Talks &amp; Technical Contributions</h2>
+    <div class="space-y-7">
+      {talkGroups.map(({ name, talks }) => (
+        <div>
+          <h3 class="mb-2 font-semibold text-stone-800 dark:text-zinc-200">{name}</h3>
+          <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white/70 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/40">
+            {talks.map(({ event, badge, title, url }) => (
+              <li class="flex flex-col justify-between gap-2 px-4 py-3.5 sm:flex-row sm:items-center">
+                <div>
+                  <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
+                    <span class="font-medium text-blue-800 dark:text-cyan-400">{event}</span>
+                    <span class="rounded bg-stone-100 px-1.5 py-0.5 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">{badge}</span>
+                  </div>
+                  <p class="text-sm font-medium text-stone-900 dark:text-zinc-100">{title}</p>
+                </div>
+                {url && <a href={url} aria-label={`${event} repository`} class="shrink-0 font-mono text-xs text-blue-800 hover:underline dark:text-cyan-400">Repository ↗</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
     </div>
   </section>

@@ -1,0 +1,83 @@
+---
+title: "RDF vs. LPG Without Dogma: Global IRIs, 5-Step RDB Migration, and Why TentrisDB Bets on WCOJ + Hypertrie"
+date: 2026-08-27
+category: "Architecture"
+takeaways:
+  - "Decision matrix across four concrete axes: RDF wins on Identity/Standards (global IRIs, SPARQL) and Reasoning/Federation; LPG wins on route-returning Path Queries and concise Edge Properties (with RDF 1.2 / RDF-star narrowing the latter)."
+  - "Enterprise teams are increasingly pairing both rather than switching religiously: RDF at Layer 1 for cross-system governance and inference, LPG like Neo4j on top for local procedural shortest-path analytics."
+  - "Traditional pairwise join engines materialize O(M^2) intermediates on triangle queries regardless of query-plan tuning; Worst-Case Optimal Joins bounded by O(M^1.5) over a deduplicated single Hypertrie index deliver a 21x average BSBM BI speedup from disk."
+soWhat: "Keep your graph in LPG when data stays inside one operational app with edge attributes and route queries. Move to RDF—following the 5-step Audit -> Ontology -> R2RML/RML -> SHACL -> Load loop—whenever identity, audit provenance, federation, or justified Enterprise AI crosses organizational silos."
+related:
+  - label: "Integrating Graph Knowledge into LLMs: From Multi-hop Linearization and GP-DPO to Token Information Bottlenecks"
+    href: "/writing/2026-02-12-graph-interview-07-wooyoung-kim-graph-llm/"
+  - label: "Federated Query Partitioning, Rust Bolt Middleware, and Runtime Routing in Neo4j"
+    href: "/writing/2026-11-12-neo4j-runtime-and-rust-bolt-routing/"
+tags: ["rdf", "lpg", "sparql", "wcoj", "tentris", "ontology", "graph-interview"]
+summary: "Technical breakdown of Tobias Rebert's Graph Interview #9 session: an unbiased four-dimension rubric for RDF vs. Labeled Property Graphs, practical RDB-to-RDF migration with SHACL gates, and how TentrisDB turns WCOJ and Hypertrie indexing into a disk-based OLTP+OLAP triple store."
+sourceNote: "40_Knowledge/outputs/2026-08-27-graph-interview-09-tobias-rebert-tentris-rdf-lpg.md"
+---
+
+import Diagram from '../../components/Diagram.astro';
+import Callout from '../../components/Callout.astro';
+
+In **Graph Interview #9** with **Graph User Group (GUG)**, **[Tobias Rebert](https://www.linkedin.com/in/tobias-rebert/?ref=graphusergroup.com)** (Co-Founder & CEO of Tentris, spin-off from eight years of research at Paderborn University and 1st place startup winner at KGC 2026) laid out a candid architectural comparison between **Labeled Property Graphs (LPG)** and **RDF**, followed by a worked **5-step relational migration** and the internals of **TentrisDB**.
+
+## 1. Four Dimensions That Decide RDF vs. LPG
+
+Rather than pitching RDF everywhere, Rebert split graph workloads along four orthogonal technical properties—two favored by RDF, two favored by LPG:
+
+| Dimension | Clear Winner | What Breaks in Practice | Practical Workaround |
+|---|---|---|---|
+| **1. Identity & Standards** | **RDF** | LPG integer IDs (`id = 10`) collide outside one instance; proprietary dialects create vendor lock-in | In RDF, mint global IRIs (`acme.example/company/10`); W3C SPARQL avoids query lock-in |
+| **2. Reasoning & Federation** | **RDF** | Promoting `"Berlin"` from a string attribute to `:berlin a :City` lets `SERVICE` federate live Wikidata | `:Company rdfs:subClassOf :Organization` automates class inference without manual double-labeling |
+| **3. Path Queries (Routes)** | **LPG** | SPARQL property paths (`:worksAt+`) check reachability/endpoints only—no ordered intermediate vertices or native shortest path | Use Cypher `shortestPath()` / `[*1..5]` when hop sequence and edge weights define the answer |
+| **4. Edge Properties** | **LPG** | `(anna)-[:WORKS_AT {since: 2019}]->(acme)` stays concise; plain RDF needs intermediate `:Employment` reification nodes | RDF-star / RDF 1.2 triple annotations (`<< :anna :worksAt :acme >> :since 2019`) narrow verbosity |
+
+<Callout type="note" title="Enterprise Pattern Observed in Banking">
+In Q&amp;A, attendees asked why financial systems processing high-frequency transactions would ever choose RDF over LPG. Rebert pointed to hybrid bank deployments discussed at KGC New York: **RDF sits at Layer 1** as the standardized, reasoned cross-silo contract, while **Neo4j (LPG)** handles real-time operational traversal such as shortest-path fraud ring detection on top.
+</Callout>
+
+## 2. The 5-Step RDB-to-RDF Migration Checklist
+
+Many teams turn tables into ad hoc triples directly and hit dirty data in production. The session's worked `employees` + `companies` example distilled a repeatable 5-stage pipeline:
+
+1. **Audit & Entity Inventory**: Spot concepts hidden inside plain strings (`companies.city = "Berlin"`) and strip mutable attributes (`department_id`) out of durable entity identifiers.
+2. **Design Ontology First**: Write a slim core schema before touching data—reusing existing W3C/community vocabularies (`foaf:name`, `schema.org`, `SKOS`) and asserting structural links (`:Company rdfs:subClassOf :Organization`).
+3. **Map & Transform (`R2RML` / `RML`)**: Emit deterministic triples per column, converting foreign keys into `ObjectProperty` edges (`:worksAt`) and literal city strings into first-class `:City` IRIs.
+4. **Validate with SHACL**: Assert shape rules (`sh:minCount 1` on `foaf:name`) **before** committing to the database so source table `NULL` values fail fast at the gate instead of silently poisoning downstream AI agents.
+5. **Load, Query & Re-validate**: Verify join paths + inference + federated Wikidata queries live, keeping SHACL checks inside CI.
+
+Three recurring modeling pitfalls surfaced during live modeling review:
+* **Over-reification**: Wrapping every fact in event/reification nodes unconditionally "just in case" bloats query complexity.
+* **Blank Nodes Where IRIs Belong**: Anonymous blank nodes cannot be linked externally—"like joining a video call without entering your name."
+* **Ignoring N-ary Relations**: When a relationship involves more than two entities or independent temporal state, give the interaction its own typed class node rather than overloading a binary predicate.
+
+## 3. Why Pairwise Joins Explode — and How TentrisDB Uses WCOJ + Hypertrie
+
+Classic RDF triple stores lag on complex analytics because they suffer from two structural bottlenecks: multiple redundant `B+`-tree permutations (consuming heavy RAM/disk) and **pairwise left-to-right join execution**.
+
+<Diagram title="Pairwise Binary Joins vs. Variable-Centric WCOJ (Triangle Query on M Edges)" caption="Pairwise joins materialize O(M^2) intermediate combinations before the closing edge filters them down. WCOJ resolves variables directly via Hypertrie slices, bounding total work by result size O(M^1.5).">
+  <svg viewBox="0 0 760 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison of pairwise join intermediate bloat M^2 versus Worst-Case Optimal Join M^1.5">
+    <rect x="16" y="18" width="346" height="174" rx="8" stroke="var(--svg-amber)" stroke-width="1.5" fill="var(--svg-amber)" fill-opacity="0.06"/>
+    <text x="189" y="42" text-anchor="middle" fill="var(--svg-amber)" font-family="monospace" font-size="12" font-weight="bold">Pairwise Join Plan (RDB / Classic Store)</text>
+    <text x="36" y="72" fill="currentColor" font-family="monospace" font-size="11">1. Join (?a, ?b) &amp; (?b, ?c)</text>
+    <text x="52" y="92" fill="currentColor" opacity="0.8" font-family="sans-serif" font-size="11">Materializes intermediate table -> up to O(M^2)</text>
+    <text x="36" y="122" fill="currentColor" font-family="monospace" font-size="11">2. Join result against (?c, ?a)</text>
+    <text x="52" y="142" fill="currentColor" opacity="0.8" font-family="sans-serif" font-size="11">True triangles bounded by O(M^1.5)</text>
+    <text x="189" y="174" text-anchor="middle" fill="var(--svg-amber)" font-family="sans-serif" font-size="11" font-weight="bold">Query plans cannot tune away intermediate explosion</text>
+
+    <rect x="398" y="18" width="346" height="174" rx="8" stroke="var(--svg-blue)" stroke-width="1.8" fill="var(--svg-blue)" fill-opacity="0.07"/>
+    <text x="571" y="42" text-anchor="middle" fill="var(--svg-blue)" font-family="monospace" font-size="12" font-weight="bold">TentrisDB: WCOJ + Hypertrie Index</text>
+    <text x="418" y="72" fill="currentColor" font-family="monospace" font-size="11">1. Slice single Hypertrie by constants</text>
+    <text x="434" y="92" fill="currentColor" opacity="0.8" font-family="sans-serif" font-size="11">Exact cardinalities &amp; deduplicated solution sub-tries</text>
+    <text x="418" y="122" fill="currentColor" font-family="monospace" font-size="11">2. Intersect shared variables simultaneously</text>
+    <text x="434" y="142" fill="currentColor" opacity="0.8" font-family="sans-serif" font-size="11">Zero intermediate blowup; streams larger-than-RAM outputs</text>
+    <text x="571" y="174" text-anchor="middle" fill="var(--svg-blue)" font-family="sans-serif" font-size="11" font-weight="bold">Disk-based C++ engine · MVCC CoW branch/merge</text>
+  </svg>
+</Diagram>
+
+Instead of maintaining multiple disconnected permutations, TentrisDB organizes all triple patterns in one **Hypertrie** trie hierarchy, deduplicating sub-tries whose solution sets are identical and tracking exact variable cardinalities for **adaptive online query planning**.
+
+* **BSBM Business Intelligence Benchmark**: Evaluated disk-based TentrisDB against both a disk-based and an in-memory competitor across `qt1`–`qt8`, achieving an **average `21x` speedup** relative to the disk-based competitor (with `qt2` exceeding `150x`) while remaining disk-backed.
+* **High-Throughput Updates on 5.5B Wikidata Triples (Fig. 8 Q&amp;A)**: Historically, all-permutation WCOJ triple stores struggled with write amplification. Rebert presented benchmark curves (`Tentris-D` vs. `Oxigraph`, `GraphDB`, `Fuseki`, and `Virtuoso` across batch sizes from `10^2` to `10^6` triples on 5.5B-triple Wikidata), showing `Tentris-D` reaching the lowest per-triple update latency on large batches without batch failures while keeping **MVCC** snapshot/branch isolation.
+* **Scale Horizon &amp; PIM Insight**: Tentris currently targets stable single-node workloads up to **100M triples**, with a native C++ storage layer in development for **10B–15B triples** (`2x–7x` projected additional gain). And for **5,000-product PIM Enterprise AI**, Rebert observed that strict RDF schema + deterministic keyword/text indexing eliminated hallucinations more reliably than purely probabilistic vector-store retrieval.

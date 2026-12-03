@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tteon.github.io/sitemap.xml

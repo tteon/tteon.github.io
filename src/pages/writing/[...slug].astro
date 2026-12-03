@@ -2,10 +2,11 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Takeaways from '../../components/Takeaways.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getPublishedCollection } from '../../lib/published-content';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('writing');
+  const entries = await getPublishedCollection('writing');
   return entries.map((entry) => ({
     params: { slug: entry.id },
     props: { entry },
@@ -19,7 +20,7 @@ const words = (entry.body || '').trim().split(/\s+/).filter(Boolean).length;
 const readTime = `${Math.max(1, Math.round(words / 200))} min read`;
 ---
 
-<BaseLayout title={`${d.title} — Yitae Jeong`} description={d.summary}>
+<BaseLayout title={`${d.title} — Yitae Jeong`} description={d.summary} ogType="article">
   <div class="mb-5">
     <a href="/writing/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">← Back to Writing</a>
   </div>

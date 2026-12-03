@@ -1,25 +1,42 @@
 ---
 import '../styles/global.css';
+import { email, emailLink, github, graphUserGroup, linkedin } from '../lib/profile';
 
 interface Props {
   title: string;
   description?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'profile' | 'article';
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
-  description = 'Yitae Jeong — Systems & Graph AI Researcher exploring Graph Processing, Ontology-First Agents, KV-Cache, and CXL.',
+  description = 'Yitae Jeong, Field Application Engineer at XCENA, writes about graph systems, ontology-guided agents, and CXL memory for LLM inference.',
+  ogImage = '/images/og-card.png',
+  ogType = 'website',
+  jsonLd,
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
+const canonicalUrl = new URL(pathname, Astro.site).href;
+const absoluteOgImage = new URL(ogImage, Astro.site).href;
+const defaultOgImage = absoluteOgImage === new URL('/images/og-card.png', Astro.site).href;
+const structuredData = jsonLd && JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 const nav = [
   { label: 'Overview', href: '/' },
+  { label: 'Projects & Talks', href: '/projects/' },
   { label: 'Experiments', href: '/experiments/' },
-  { label: 'Insights', href: '/insights/' },
-  { label: 'Archive', href: '/archive/' },
   { label: 'Writing', href: '/writing/' },
-  { label: 'Projects', href: '/projects/' },
   { label: 'About', href: '/about/' },
+];
+const footerLinks = [
+  { label: email, href: emailLink },
+  { label: 'GraphUserGroup', href: graphUserGroup },
+  { label: 'GitHub', href: github },
+  { label: 'LinkedIn', href: linkedin },
+  { label: 'RSS', href: '/rss.xml' },
+  { label: 'Research Catalog', href: '/archive/' },
 ];
 ---
 
@@ -33,7 +50,19 @@ const nav = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="Yitae Jeong" />
+    <meta property="og:image" content={absoluteOgImage} />
+    {defaultOgImage && <meta property="og:image:width" content="1200" />}
+    {defaultOgImage && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteOgImage} />
+    <link rel="alternate" type="application/rss+xml" title="Yitae Jeong — Experiments &amp; Writing" href="/rss.xml" />
+    {structuredData && <script type="application/ld+json" set:html={structuredData} />}
     <script is:inline>
       const saved = localStorage.getItem('theme');
       if (saved === 'dark') document.documentElement.classList.add('dark');
@@ -45,16 +74,17 @@ const nav = [
       <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
         <a href="/" class="shrink-0 whitespace-nowrap font-mono text-sm font-semibold tracking-tight text-stone-900 dark:text-zinc-100 flex items-center gap-2">
           <span class="inline-block h-2 w-2 rounded-full bg-blue-700 dark:bg-cyan-400"></span>
-          <span>yitae.dev</span>
+          <span>Yitae Jeong</span>
         </a>
 
         <div class="flex items-center gap-2 sm:gap-5">
-          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-5 text-sm">
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-4 lg:gap-5 text-sm">
             {nav.map((item) => {
               const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               return (
                 <a
                   href={item.href}
+                  aria-current={active ? 'page' : undefined}
                   class={active
                     ? 'font-medium text-stone-950 dark:text-white whitespace-nowrap'
                     : 'text-stone-500 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors whitespace-nowrap'}
@@ -63,6 +93,7 @@ const nav = [
                 </a>
               );
             })}
+            <a href={emailLink} class="rounded-md border border-stone-300 px-2.5 py-1 text-xs text-stone-700 hover:border-blue-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-cyan-400">Contact</a>
           </nav>
 
           <button
@@ -78,7 +109,7 @@ const nav = [
           <button
             id="mobile-menu-btn"
             type="button"
-            aria-label="Open navigation menu"
+            aria-label="Toggle navigation menu"
             aria-expanded="false"
             aria-controls="mobile-nav"
             class="md:hidden shrink-0 inline-flex items-center justify-center rounded-md border border-stone-200 dark:border-zinc-700 px-2.5 py-1 font-mono text-xs text-stone-700 dark:text-zinc-300"
@@ -95,6 +126,7 @@ const nav = [
             return (
               <a
                 href={item.href}
+                aria-current={active ? 'page' : undefined}
                 class={active
                   ? 'rounded-md bg-stone-100 dark:bg-zinc-800 px-3 py-2 font-medium text-stone-950 dark:text-white'
                   : 'rounded-md px-3 py-2 text-stone-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800/60'}
@@ -103,6 +135,7 @@ const nav = [
               </a>
             );
           })}
+          <a href={emailLink} class="rounded-md px-3 py-2 text-stone-600 hover:bg-stone-100 dark:text-zinc-300 dark:hover:bg-zinc-800/60">Contact</a>
         </div>
       </nav>
     </header>
@@ -112,13 +145,13 @@ const nav = [
     </main>
 
     <footer class="border-t border-stone-200/90 dark:border-zinc-800/80 py-7">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-stone-500 dark:text-zinc-400 font-mono">
-        <span>Yitae Jeong (tteon) · Systems &amp; Graph AI Research · Seoul</span>
-        <div class="flex items-center gap-5">
-          <a href="/about/" class="hover:text-stone-900 dark:hover:text-zinc-100">About</a>
-          <a href="https://github.com/tteon" target="_blank" rel="noreferrer" class="hover:text-stone-900 dark:hover:text-zinc-100">GitHub</a>
-          <a href="https://www.linkedin.com/in/yitaejeong/" target="_blank" rel="noreferrer" class="hover:text-stone-900 dark:hover:text-zinc-100">LinkedIn</a>
-        </div>
+      <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 text-xs text-stone-500 dark:text-zinc-400 font-mono">
+        <span>Yitae Jeong (tteon) · Seoul</span>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {footerLinks.map(({ label, href }) => (
+            <a href={href} class="hover:text-stone-900 dark:hover:text-zinc-100">{label}</a>
+          ))}
+        </nav>
       </div>
     </footer>
 

@@ -19,3 +19,7 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# local restricted / unpublished drafts (keep out of public repo)
+drafts/
+src/content/experiments/*neo4j-ce-vs-ee*

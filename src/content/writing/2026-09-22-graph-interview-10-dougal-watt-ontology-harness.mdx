@@ -1,0 +1,96 @@
+---
+title: "Valid OWL, Zero Reasoner Errors, Yet Unusable: Skills, Plugins, and Semantic Harnesses for Ontology Engineering"
+date: 2026-09-22
+category: "Architecture"
+takeaways:
+  - "An LLM-generated bank payments ontology (bank-flawed.ttl) passed OWL reasoning with 0 errors while scoring 3/12 on production readiness, 1/12 on competency questions, and flagging 53 OntoLinter structural defects."
+  - "Guardrails scale across three distinct agent tiers: standalone portable Skills -> orchestrated Plugins (auto-resyncing SHACL, CQs, reasoner, linter) -> Semantic Agent Harnesses enforcing compliance, RBAC, memory, and tamper-proof audit trails (>90% vs ~30% unconstrained)."
+  - "Never delegate six core decisions to LLMs: upper-ontology structures, owl:equivalentClass/Property, disjoint reasoning invariants, unresolved domain disagreements, IRI naming patterns, and compliance/safety limits."
+soWhat: "Stop treating OWL reasoner passes or graph DB imports as ontology validation. Adopt the 7-stage Review -> Define -> Critique -> Assess -> Validate -> Conform -> Release loop with mandatory resyncs on every edit, keep upper classes/equivalences human-owned, and wrap autonomous agents in a schema-bound Semantic Harness."
+related:
+  - label: "RDF vs. LPG Without Dogma: Global IRIs, 5-Step RDB Migration, and Why TentrisDB Bets on WCOJ + Hypertrie"
+    href: "/writing/2026-08-27-graph-interview-09-tobias-rebert-tentris-rdf-lpg/"
+  - label: "The Economics of Knowledge Graph Extraction: Cloud Lite vs. Reasoning Models vs. Self-Hosted GPUs"
+    href: "/writing/2026-01-23-graph-interview-06-bryan-lee-kg-extraction/"
+tags: ["ontology", "shacl", "owl", "agent-harness", "governance", "graph-interview"]
+summary: "Field engineering workshop with Dougal Watt (Graph Research Labs): diagnosing why LLM-built ontologies pass OWL reasoners yet fail business competency questions, the 7-step human-in-the-loop modeling lifecycle, and enforcing agent safety via a Semantic Harness."
+sourceNote: "40_Knowledge/outputs/2026-09-22-graph-interview-10-dougal-watt-ontology-harness.md"
+---
+
+import Diagram from '../../components/Diagram.astro';
+import Callout from '../../components/Callout.astro';
+
+When teams ask LLMs directly to draft enterprise ontologies, the resulting Turtle/OWL files frequently validate without syntax or logic contradictions while completely failing real business queries. In a two-hour live workshop in **Graph Interview #10** with **Graph User Group (GUG)**, **[Dougal Watt](https://www.linkedin.com/in/dougalwatt/?ref=graphusergroup.com)** (Founder of Graph Research Labs, former CTO at IBM) demonstrated *why* that gap occurs and showed an end-to-end engineering pipeline spanning **Skills**, **Plugins**, **OntoLinter**, **Declarative Generators**, and **Semantic Agent Harnesses**.
+
+## 1. The Conformance Trap: `0` Reasoner Errors vs. `53` Structural Defects
+
+Opening a Cross-Border Payments &amp; AML demonstration (`bank-flawed.ttl`, `11,621 bytes`, anchored to upper ontology `gist 14.1.0`), Watt displayed a production Conformance Report exposing four numbers rarely seen together in standard graph database workflows:
+
+| Readiness Check Metric | Flawed LLM Ontology Result | Why Traditional Tooling Misses It |
+|---|---:|---|
+| **OWL Reasoner Errors** | **`0`** | Collapsing `Payment Instruction` (plan) and `Payment` (event/occurrence) into one class is logically consistent yet semantically broken |
+| **OntoLinter Findings** | **`53`** | Missing metadata labels, mixed domain classifications, broken cross-module imports, and hallucinated IRI conventions |
+| **Competency Questions Passed** | **`1 / 12`** | Only one business SPARQL query could actually execute against the schema |
+| **12-Point Readiness Checklist** | **`3 / 12`** | No provenance/sign-off records, unsynced SHACL shapes, and untested profile compliance |
+
+Comparing `bank-flawed.ttl` (`143` triples) directly against the remediated model (`471` triples) highlights why LLM drafts fail structurally: the flawed version used **`40` global domain/range axioms** with **`0` property restrictions**, **`7` raw string properties**, **`0` controlled category values**, **`0` `skos:prefLabel`**, and **`0` `skos:definition`**, whereas the production-clean model reversed those ratios (**`41` property restrictions**, `1` global domain/range axiom, `1` string reference, `37` category values, **`80` `skos:prefLabel`**, **`43` `skos:definition`**, and `20` vs `10` object properties).
+
+Graph databases—whether Neo4j (catching roughly 2–3 of OntoLinter's `57` commercial rules) or RDF triple stores validating SHACL data constraints—enforce **shape conformance at ingest**, not whether the **ontology itself is modeling the wrong domain structure** or whether shapes and ontology drifted apart.
+
+## 2. Three Agent Maturity Tiers — and Six Places Never to Use an LLM
+
+<Diagram title="Three Agent Tiers &amp; Where Human Authority Holds" caption="Skills raise ad hoc prompt quality; Plugins automate full validation resyncs; Semantic Harnesses wrap runtime read/write hooks around autonomous agents.">
+  <svg viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maturity ladder from Skills to Plugins to Semantic Agent Harness paired with six human-only zones">
+    <rect x="16" y="16" width="224" height="186" rx="8" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="128" y="42" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="12" font-weight="bold">1. Portable Skills</text>
+    <text x="32" y="68" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Single-purpose checklists</text>
+    <text x="32" y="88" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Worked across any LLM</text>
+    <text x="32" y="118" fill="var(--svg-amber)" font-family="sans-serif" font-size="11">Gap: Agents still forget</text>
+    <text x="32" y="136" fill="var(--svg-amber)" font-family="sans-serif" font-size="11">to re-run CQs / SHACL</text>
+    <text x="32" y="154" fill="var(--svg-amber)" font-family="sans-serif" font-size="11">after adding one class</text>
+
+    <path d="M240 109 L264 109" stroke="currentColor" stroke-width="1.8"/>
+
+    <rect x="266" y="16" width="224" height="186" rx="8" stroke="var(--svg-blue)" stroke-width="1.8" fill="var(--svg-blue)" fill-opacity="0.06"/>
+    <text x="378" y="42" text-anchor="middle" fill="var(--svg-blue)" font-family="monospace" font-size="12" font-weight="bold">2. Orchestrated Plugins</text>
+    <text x="282" y="68" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Chained tool execution:</text>
+    <text x="282" y="90" fill="currentColor" font-family="monospace" font-size="10.5">Edit -> Re-read CQs -></text>
+    <text x="282" y="108" fill="currentColor" font-family="monospace" font-size="10.5">Update SHACL -> SPARQL -></text>
+    <text x="282" y="126" fill="currentColor" font-family="monospace" font-size="10.5">Reasoner -> OntoLinter</text>
+    <text x="282" y="156" fill="var(--svg-blue)" font-family="sans-serif" font-size="11">Mandatory resync loop</text>
+
+    <path d="M490 109 L514 109" stroke="var(--svg-green)" stroke-width="1.8"/>
+
+    <rect x="516" y="16" width="228" height="186" rx="8" stroke="var(--svg-green)" stroke-width="1.8" fill="var(--svg-green)" fill-opacity="0.06"/>
+    <text x="630" y="42" text-anchor="middle" fill="var(--svg-green)" font-family="monospace" font-size="12" font-weight="bold">3. Semantic Harness</text>
+    <text x="532" y="68" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Wraps runtime hooks (MCP):</text>
+    <text x="532" y="90" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">• RBAC &amp; schema guardrails</text>
+    <text x="532" y="110" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">• Cross-agent shared memory</text>
+    <text x="532" y="130" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">• Tamper-proof audit log</text>
+    <text x="532" y="160" fill="var(--svg-green)" font-family="sans-serif" font-size="11" font-weight="bold">&gt;90% agent reliability</text>
+  </svg>
+</Diagram>
+
+Watt singled out **six explicit areas where LLMs reliably fail** and human architects must retain strict sign-off:
+
+1. **Foundational Upper-Ontology Structure**: Never allow agents to mint new top-level foundation classes instead of anchoring beneath an existing upper ontology (`gist`, `BFO`).
+2. **`owl:equivalentClass` and `owl:equivalentProperty`**: LLMs love asserting equivalence shortcuts, making shapes collide across classes and paralyzing downstream reasoning.
+3. **Reasoning-Load-Bearing Axioms**: Creating a common subclass across two `owl:disjointWith` parents triggers immediate logical faults.
+4. **Areas of Legitimate Domain Disagreement**: Resolve human business disputes first rather than asking an LLM to synthesize a compromise.
+5. **Stable Identifier (IRI) Patterns**: Agents hallucinate identifier conventions; anchor IRI templates to natural keys from source systems.
+6. **Safety- and Compliance-Critical Parameters**: Engineering tolerances and regulatory limits (e.g., `BASEL`, `ITAR`, `FHIR`) must remain human-governed.
+
+## 3. The 7-Stage Human-in-the-Loop Engineering Cycle + Live Suite Demo
+
+Because every manual or LLM fix risks desynchronizing downstream validation artifacts, Watt's engineering cycle treats production testing as an integral loop: **`1 Review → 2 Define (Competency Questions) → 3 Critique (multi-agent debate) → 4 Assess → 5 Validate (SHACL + OntoLinter) → 6 Conform → 7 Release`** (`↺ Re-enter at any stage`).
+
+<Callout type="decision" title="Live Demo Architecture: From Published Ontology to Blocked Agent Write in Minutes">
+During the session's live build on the payments ontology, publishing a versioned schema in **GRL Ontology Manager** flowed straight into **GRL Generators**, compiling a Kubernetes-deployable **REST API, Swagger spec, transactional React UI core, and MCP server** in roughly two minutes—a contrast to a cited five-year enterprise React integration project. Structured JSON/CSV streams and PDF extraction (retaining document tables and confidence thresholds) populated the graph against that single contract, while the **Semantic Agent Harness** intercepted runtime MCP calls from a low-privilege session attempting to create a banking obligation—denying the unauthorized write while logging a full immutable audit trail.
+</Callout>
+
+### Four Engineering Takeaways
+
+* **Workflow Portability Matters**: The ontology engineering skills (`ontologist` / conformance prompts) run on Claude, Codex, or any capable LLM without engine lock-in.
+* **Mind the Audit &amp; Conformance Gap**: Never mistake `Reasoner errors = 0` for production readiness; score models against explicit Competency Questions early using automated lint gates.
+* **Resync Every Edit**: One added identifier (e.g., adding `SWIFT ID` to a payment instruction) must automatically re-run Competency Questions, `SPARQL` tests, `SHACL` shapes, and the reasoner.
+* **Production-Test with Live Data Early**: An ontology only becomes critical enterprise infrastructure when real dirty tables and APIs exercise it end to end.

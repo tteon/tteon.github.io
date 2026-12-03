@@ -1,40 +1,94 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { email, emailLink, github, graphAuthor, graphInterview, graphUserGroup, linkedin, personSchema } from '../lib/profile';
+import { seochoDocs, seochoRepo } from '../lib/systems';
+
+const description = 'Yitae Jeong (tteon) is a Field Application Engineer at XCENA in Seoul, working on CXL memory adoption for graph systems and LLM inference.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: new URL('/about/', Astro.site).href,
+  mainEntity: personSchema(Astro.site),
+};
 ---
 
-<BaseLayout title="About — Yitae Jeong">
-  <div class="max-w-2xl">
-    <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-2">ABOUT</p>
-    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-6">Yitae Jeong (tteon)</h1>
-
-    <div class="prose-custom">
-      <p>
-        I am a research engineer at <strong>XCENA</strong> in Seoul working at the intersection of graph processing, ontology-grounded agents, and LLM inference infrastructure (vLLM, KV-cache sharing, and CXL/RDMA memory hierarchies).
+<BaseLayout title="About — Yitae Jeong" {description} ogType="profile" {jsonLd}>
+  <header class="grid items-center gap-6 border-b border-stone-200 pb-8 dark:border-zinc-800 md:grid-cols-2 md:gap-10">
+    <div>
+      <h1 class="mb-4 text-3xl font-semibold tracking-tight text-stone-950 dark:text-white sm:text-4xl">Yitae Jeong <span class="text-stone-500 dark:text-zinc-400">(tteon)</span></h1>
+      <p class="mb-3 font-mono text-xs text-blue-800 dark:text-cyan-400">Sep 2024 – Present · Seoul, South Korea</p>
+      <p class="leading-relaxed text-stone-700 dark:text-zinc-300">
+        I’m a Field Application Engineer at <strong>XCENA</strong>. I work on bringing CXL memory to graph and LLM inference workloads, from lab bring-up to co-design with customers.
       </p>
-
-      <h2>How Experiments Are Logged Here</h2>
-      <p>
-        Rather than leaving results scattered across terminal logs or cherry-picking wins, every experiment entry declares its hypothesis, falsification condition, environment manifest, and scope boundaries:
-      </p>
-      <ul>
-        <li><strong>Supported</strong>: Measured results satisfy pre-registered criteria cleanly within stated scope limits.</li>
-        <li><strong>Refuted</strong>: Hypothesis failed under valid execution conditions.</li>
-        <li><strong>Mixed</strong>: Quantified gains in one workload regime alongside statistically clear regressions or costs in another.</li>
-        <li><strong>Inconclusive</strong>: Execution failed or lacked baseline parity (infra failures are never reported as passes or rejections).</li>
-      </ul>
-
-      <h2 id="seocho">SEOCHO (Separate Documentation Site)</h2>
-      <p>
-        <strong>SEOCHO</strong> is an ontology-first graph memory framework separating semantic ontology validation, Rust Bolt scheduling, and multi-engine query execution across Neo4j and Postgres backends. Its standalone project documentation lives separately at{' '}
-        <a href="https://seocho.blog" target="_blank" rel="noreferrer">seocho.blog</a>{' '}
-        (<a href="https://github.com/tteon/seocho" target="_blank" rel="noreferrer">github.com/tteon/seocho</a>).
-      </p>
-
-      <h2>Profiles</h2>
-      <ul>
-        <li>GitHub: <a href="https://github.com/tteon" target="_blank" rel="noreferrer">github.com/tteon</a></li>
-        <li>LinkedIn: <a href="https://www.linkedin.com/in/yitaejeong/" target="_blank" rel="noreferrer">linkedin.com/in/yitaejeong</a></li>
-      </ul>
     </div>
+    <figure>
+      <img src="/images/yitae-about.jpg" width="1200" height="800" alt="Yitae Jeong on Roosevelt Island with the Queensboro Bridge behind him" class="w-full rounded-2xl border border-stone-200 object-cover shadow-sm dark:border-zinc-800" />
+      <figcaption class="mt-2 text-right font-mono text-xs text-stone-500 dark:text-zinc-400">Roosevelt Island, New York</figcaption>
+    </figure>
+  </header>
+
+  <div class="prose-custom">
+    <h2>What I Work On</h2>
+    <dl class="space-y-4">
+      <div>
+        <dt class="font-semibold text-stone-950 dark:text-zinc-100">CXL &amp; RDMA Infrastructure</dt>
+        <dd>Developing and validating RDMA-based CXL-SSD architectures.</dd>
+      </div>
+      <div>
+        <dt class="font-semibold text-stone-950 dark:text-zinc-100">CXL Switching &amp; Pooling</dt>
+        <dd>Bringing up CXL switch solutions and memory pooling from BIOS and firmware through the application layer.</dd>
+      </div>
+      <div>
+        <dt class="font-semibold text-stone-950 dark:text-zinc-100">LLM Inference &amp; KV-Cache Tiering</dt>
+        <dd>Benchmarking CXL and NVMe tiers with vLLM and LMCache on time to first token, throughput, and cost per token.</dd>
+      </div>
+      <div>
+        <dt class="font-semibold text-stone-950 dark:text-zinc-100">Graph Systems &amp; Ontology-Guided Federation</dt>
+        <dd>Optimizing graph workloads for CXL and developing SEOCHO’s ontology-first graph memory and agent runtime for federated GraphRAG.</dd>
+      </div>
+      <div>
+        <dt class="font-semibold text-stone-950 dark:text-zinc-100">Multi-node GPU/CXL Validation &amp; Customer Co-Design</dt>
+        <dd>Validating NUMA behavior, BMC/IPMI management, high-speed RDMA networking, and MX1 compatibility on multi-node testbeds, then translating customer bottlenecks into hardware and software requirements.</dd>
+      </div>
+    </dl>
+
+    <h2>Speaking &amp; Community</h2>
+    <p>
+      My <a href="/projects/#talks">talks and technical contributions</a> include the Best Tutorial at KCC 2026, talks as the sole Korean speaker at NODES 2026 and KGC 2026, a poster at LoG 2026, a talk at the vLLM Korea Meetup, and panel moderation at AI Summit Seoul 2026.
+    </p>
+    <p>
+      I contribute technical writing to <a href={graphUserGroup}>GraphUserGroup</a> and host the <a href={graphInterview}>Graph Interview series</a>.
+      Guests have included Maxime Labonne, Tony Seale, Semih Salihoğlu, Sunwoo Kim, Juyoung Kim, Bryan Lee, Wooyoung Kim, Tobias Rebert, and Dougal Watt.
+      See my <a href={graphAuthor}>GraphUserGroup author page</a> for more.
+    </p>
+
+    <h2 id="seocho">SEOCHO</h2>
+    <p>
+      SEOCHO is an ontology-first graph memory framework that separates semantic validation, Rust Bolt scheduling, and multi-engine query execution across Neo4j and Postgres.
+      Read the <a href={seochoDocs}>SEOCHO documentation</a> or browse the <a href={seochoRepo}>source on GitHub</a>.
+    </p>
+
+    <h2>How Experiments Are Logged Here</h2>
+    <p>The <a href="/experiments/">experiment log</a> documents hypotheses, falsification criteria, environments, and the scope of each result.</p>
+    <ul>
+      <li><strong>Supported</strong> — Valid measurements satisfy the stated criteria within the tested scope.</li>
+      <li><strong>Refuted</strong> — Valid measurements fail the hypothesis under the tested conditions.</li>
+      <li><strong>Mixed</strong> — Results show gains in some workloads and regressions or costs in others.</li>
+      <li><strong>Inconclusive</strong> — Execution failed or the comparison lacks a valid baseline.</li>
+    </ul>
+
+    <section lang="ko" class="mt-10 rounded-xl border border-stone-200 bg-white/70 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <h2 class="!mt-0">한국어 소개 <span class="text-sm font-normal text-stone-500 dark:text-zinc-400">(Korean Bio)</span></h2>
+      <p class="!mb-0">서울에서 XCENA의 필드 애플리케이션 엔지니어로 일하는 Yitae Jeong(tteon)입니다. 그래프 처리와 LLM 추론에 CXL 메모리를 적용하기 위해 CXL/RDMA 테스트베드 구축부터 고객과의 공동 설계까지 담당합니다. vLLM과 LMCache를 활용한 KV 캐시 계층화와 SEOCHO의 온톨로지 기반 그래프 연합을 연구하며, GraphUserGroup에서 기술 글을 쓰고 Graph Interview를 진행합니다.</p>
+    </section>
+
+    <h2 id="contact">Contact &amp; Profiles</h2>
+    <p>I welcome speaking invitations, discussions about CXL, graph systems, and LLM inference, and open-source collaboration.</p>
+    <ul>
+      <li><a href={emailLink}>{email}</a></li>
+      <li><a href={github}>GitHub</a></li>
+      <li><a href={linkedin}>LinkedIn</a></li>
+      <li><a href={graphUserGroup}>GraphUserGroup</a></li>
+    </ul>
   </div>
 </BaseLayout>

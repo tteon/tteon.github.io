@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
+import { getPublishedCollection } from '../../lib/published-content';
 
-const posts = (await getCollection('writing'))
+const posts = (await getPublishedCollection('writing'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 function estReadTime(body?: string): string {
@@ -11,18 +11,18 @@ function estReadTime(body?: string): string {
 }
 ---
 
-<BaseLayout title="Writing — Yitae Jeong" description="Architecture notes and systems engineering essays.">
+<BaseLayout title="Writing — Yitae Jeong" description="Architecture notes, systems essays, and GraphUserGroup practitioner interviews.">
   <div class="mb-8 max-w-2xl">
     <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-2">TECHNICAL WRITING</p>
-    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-2">Writing &amp; Architecture Notes</h1>
+    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-2">Writing &amp; Graph Interviews</h1>
     <p class="text-sm sm:text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-      Systems architecture essays distilled from production bottlenecks, graph query scheduling, and benchmark analysis.
+      Architecture notes and GraphUserGroup interview syntheses distilled from production bottlenecks, graph query scheduling, and practitioner conversations.
     </p>
   </div>
 
   <div class="divide-y divide-stone-200 dark:divide-zinc-800/80 border-t border-stone-200 dark:border-zinc-800/80 max-w-3xl">
     {posts.map((post) => (
-      <a href={`/writing/${post.id}/`} class="group block py-6 hover:bg-stone-100/50 dark:hover:bg-zinc-900/35 -mx-3 px-3 rounded-xl transition-colors">
+      <a href={`/writing/${post.id}/`} class="group block py-6 px-2 hover:bg-stone-100/50 dark:hover:bg-zinc-900/35 rounded-lg transition-colors">
         <div class="flex items-center gap-2 font-mono text-xs text-stone-500 dark:text-zinc-400 mb-1.5">
           <span>{post.data.date.toISOString().slice(0, 10)}</span>
           <span>·</span>

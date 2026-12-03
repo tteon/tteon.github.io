@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
+import ResearchNav from '../components/ResearchNav.astro';
+import { getPublishedCollection } from '../lib/published-content';
 
-const experiments = (await getCollection('experiments'))
+const experiments = (await getPublishedCollection('experiments'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 const myths = [
@@ -121,16 +122,17 @@ const checklists = [
 ];
 ---
 
-<BaseLayout title="Research Insights & Engineering Playbook — Yitae Jeong" description="Cross-experiment findings, counter-intuitive myths debunked, and copyable architecture checklists distilled via Codex, Claude, and Antigravity multi-agent deliberation.">
-  <div class="mb-8 max-w-3xl">
-    <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-2">MULTI-AGENT SYNTHESIS · CODEX + CLAUDE + ANTIGRAVITY (BDI)</p>
+<BaseLayout title="Research Insights & Engineering Playbook — Yitae Jeong" description="Cross-experiment findings and engineering checklists for GraphRAG, ontology grounding, agents, and KV-cache serving.">
+  <header class="mb-5 max-w-3xl">
     <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-3">
       Cross-Experiment Insights &amp; Engineering Playbook
     </h1>
     <p class="text-sm sm:text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-      Why revisit benchmark posts months later? Not for raw latency tables, but for durable design rules that stop teams from repeating expensive mistakes. Every insight below was mined across our 12 published experiments and underlying local <code class="font-mono text-xs">FINDING.md</code> / <code class="font-mono text-xs">E2E_FINDINGS.json</code> logs via parallel <strong class="font-semibold text-stone-800 dark:text-zinc-200">Codex</strong> (systems practitioner) and <strong class="font-semibold text-stone-800 dark:text-zinc-200">Claude</strong> (evidence gate) exploration and reconciled via BDI.
+      Findings and engineering checklists from published benchmarks on retrieval, agent topology, graph runtime selection, and KV-cache serving.
     </p>
-  </div>
+  </header>
+
+  <ResearchNav />
 
   <section class="mb-12">
     <h2 class="text-xl font-semibold text-stone-950 dark:text-white mb-2">1. Counter-Intuitive Findings: Assumption vs Measured Reality</h2>

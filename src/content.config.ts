@@ -14,6 +14,7 @@ const experiments = defineCollection({
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),
+    draft: z.boolean().default(false),
     category: z.enum(EXPERIMENT_CATEGORIES).default('Ontology & GraphRAG Construction'),
     host: z.string(),
     hypothesis: z.string(),
@@ -54,6 +55,7 @@ const writing = defineCollection({
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),
+    draft: z.boolean().default(false),
     category: z.enum(['Architecture', 'Systems', 'Note']).default('Note'),
     readingTime: z.string().optional(),
     takeaways: z.array(z.string()).default([]),

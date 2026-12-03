@@ -1,34 +1,37 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExperimentCard from '../../components/ExperimentCard.astro';
-import { getCollection } from 'astro:content';
+import ResearchNav from '../../components/ResearchNav.astro';
+import { getPublishedCollection } from '../../lib/published-content';
 import { EXPERIMENT_CATEGORIES } from '../../content.config';
 
-const experiments = (await getCollection('experiments'))
+const experiments = (await getPublishedCollection('experiments'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 const verdicts = ['All', 'Supported', 'Refuted', 'Mixed', 'Inconclusive'];
+const filterStyle = 'border-stone-300 text-stone-600 transition-colors hover:border-stone-500 aria-pressed:border-blue-700 aria-pressed:bg-blue-700/10 aria-pressed:text-blue-800 dark:border-zinc-700 dark:text-zinc-400 dark:aria-pressed:border-cyan-500 dark:aria-pressed:bg-cyan-500/15 dark:aria-pressed:text-cyan-300';
 const catCounts = Object.fromEntries(
   EXPERIMENT_CATEGORIES.map((c) => [c, experiments.filter((e) => e.data.category === c).length])
 );
 ---
 
 <BaseLayout title="Experiment Log — Yitae Jeong" description="Hypothesis-driven systems and GraphRAG experiment logs grouped across five research categories.">
-  <div class="mb-7 max-w-3xl">
-    <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-2">LAB JOURNAL / CATEGORIZED SYNTHESIS</p>
-    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950 dark:text-white mb-2">Experiment Log</h1>
-    <p class="text-sm sm:text-base text-stone-600 dark:text-zinc-400 leading-relaxed mb-3">
-      Consolidated empirical studies from ~30 local lab workspaces grouped into five categories. Missed, aborted, buggy, and AUP-restricted runs are tracked explicitly in the{' '}
-      <a href="/archive/" class="text-blue-800 dark:text-cyan-400 underline underline-offset-4">Complete Catalog &amp; Beads Backlog →</a>
+  <header class="mb-5 max-w-3xl">
+    <h1 class="mb-2 text-3xl font-semibold tracking-tight text-stone-950 dark:text-white">Experiment Log</h1>
+    <p class="leading-relaxed text-stone-600 dark:text-zinc-400">
+      Hypothesis-driven benchmarks on graph runtimes, ontology grounding, agents, and LLM serving. Filter by research area or verdict.
     </p>
-  </div>
+  </header>
+
+  <ResearchNav />
 
   <div class="space-y-3 mb-5">
     <div class="flex flex-wrap gap-1.5" id="category-filters" role="group" aria-label="Filter by research category">
       <button
         type="button"
         data-cat="All"
-        class="cat-btn rounded-lg border px-2.5 py-1 font-mono text-xs transition-colors border-blue-700 bg-blue-700/10 text-blue-800 dark:border-cyan-500 dark:bg-cyan-500/15 dark:text-cyan-300"
+        aria-pressed="true"
+        class={`rounded-lg border px-2.5 py-1 font-mono text-xs ${filterStyle}`}
       >
         All Categories ({experiments.length})
       </button>
@@ -36,7 +39,8 @@ const catCounts = Object.fromEntries(
         <button
           type="button"
           data-cat={cat}
-          class="cat-btn rounded-lg border px-2.5 py-1 font-mono text-xs transition-colors border-stone-300 dark:border-zinc-700 text-stone-600 dark:text-zinc-400 hover:border-stone-500"
+          aria-pressed="false"
+          class={`rounded-lg border px-2.5 py-1 font-mono text-xs ${filterStyle}`}
         >
           {cat} ({catCounts[cat] || 0})
         </button>
@@ -45,20 +49,17 @@ const catCounts = Object.fromEntries(
 
     <div class="flex flex-wrap items-center gap-2" id="verdict-filters" role="group" aria-label="Filter by verdict">
       <span class="font-mono text-[11px] uppercase tracking-wider text-stone-400 mr-1">Verdict:</span>
-      {verdicts.map((v, idx) => (
+      {verdicts.map((v) => (
         <button
           type="button"
           data-filter={v}
-          class={`filter-btn rounded-full border px-2.5 py-0.5 font-mono text-xs transition-colors ${
-            idx === 0
-              ? 'border-blue-700 bg-blue-700/10 text-blue-800 dark:border-cyan-500 dark:bg-cyan-500/15 dark:text-cyan-300'
-              : 'border-stone-300 dark:border-zinc-700 text-stone-600 dark:text-zinc-400 hover:border-stone-500'
-          }`}
+          aria-pressed={String(v === 'All')}
+          class={`rounded-full border px-2.5 py-0.5 font-mono text-xs ${filterStyle}`}
         >
           {v}
         </button>
       ))}
-      <span id="exp-count" class="ml-auto font-mono text-xs text-stone-500 dark:text-zinc-400">
+      <span id="exp-count" aria-live="polite" class="ml-auto font-mono text-xs text-stone-500 dark:text-zinc-400">
         Showing {experiments.length} / {experiments.length}
       </span>
     </div>
@@ -70,60 +71,51 @@ const catCounts = Object.fromEntries(
     ))}
   </div>
 
-  <script is:inline>
-    const catBtns = document.querySelectorAll('.cat-btn');
-    const verdictBtns = document.querySelectorAll('.filter-btn');
-    const cards = document.querySelectorAll('.exp-card');
-    const countEl = document.getElementById('exp-count');
+  <p id="exp-empty" hidden class="py-6 text-sm text-stone-600 dark:text-zinc-400">No experiments match these filters.</p>
 
-    let activeCat = 'All';
-    let activeVerdict = 'All';
+  <script>
+    const categoryButtons = document.querySelectorAll<HTMLButtonElement>('#category-filters [data-cat]');
+    const verdictButtons = document.querySelectorAll<HTMLButtonElement>('#verdict-filters [data-filter]');
+    const cards = document.querySelectorAll<HTMLElement>('#exp-list .exp-card');
+    const count = document.getElementById('exp-count');
+    const empty = document.getElementById('exp-empty');
 
-    const validCats = new Set(Array.from(catBtns, (b) => b.getAttribute('data-cat')).filter(Boolean));
-    const validVerdicts = new Set(Array.from(verdictBtns, (b) => b.getAttribute('data-filter')).filter(Boolean));
-    const params = new URLSearchParams(window.location.search);
-    const paramCat = params.get('category');
-    if (paramCat && validCats.has(paramCat)) activeCat = paramCat;
-    const paramVerdict = params.get('verdict');
-    if (paramVerdict && validVerdicts.has(paramVerdict)) activeVerdict = paramVerdict;
+    function renderFilters() {
+      const params = new URLSearchParams(window.location.search);
+      const requestedCategory = params.get('category');
+      const requestedVerdict = params.get('verdict');
+      const category = Array.from(categoryButtons).find((button) => button.dataset.cat === requestedCategory)?.dataset.cat ?? 'All';
+      const verdict = Array.from(verdictButtons).find((button) => button.dataset.filter === requestedVerdict)?.dataset.filter ?? 'All';
 
-    const inactiveCat = 'cat-btn rounded-lg border px-2.5 py-1 font-mono text-xs transition-colors border-stone-300 dark:border-zinc-700 text-stone-600 dark:text-zinc-400 hover:border-stone-500';
-    const activeCatCls = 'cat-btn rounded-lg border px-2.5 py-1 font-mono text-xs transition-colors border-blue-700 bg-blue-700/10 text-blue-800 dark:border-cyan-500 dark:bg-cyan-500/15 dark:text-cyan-300';
-    const inactiveVer = 'filter-btn rounded-full border px-2.5 py-0.5 font-mono text-xs transition-colors border-stone-300 dark:border-zinc-700 text-stone-600 dark:text-zinc-400 hover:border-stone-500';
-    const activeVer = 'filter-btn rounded-full border px-2.5 py-0.5 font-mono text-xs transition-colors border-blue-700 bg-blue-700/10 text-blue-800 dark:border-cyan-500 dark:bg-cyan-500/15 dark:text-cyan-300';
+      categoryButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.cat === category)));
+      verdictButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.filter === verdict)));
 
-    function renderFilter() {
       let shown = 0;
       cards.forEach((card) => {
-        const c = card.getAttribute('data-category');
-        const v = card.getAttribute('data-verdict');
-        const match = (activeCat === 'All' || c === activeCat) && (activeVerdict === 'All' || v === activeVerdict);
-        card.style.display = match ? 'block' : 'none';
+        const match = (category === 'All' || card.dataset.category === category)
+          && (verdict === 'All' || card.dataset.verdict === verdict);
+        card.style.display = match ? '' : 'none';
         if (match) shown += 1;
       });
-      catBtns.forEach((b) => {
-        b.className = b.getAttribute('data-cat') === activeCat ? activeCatCls : inactiveCat;
-      });
-      verdictBtns.forEach((b) => {
-        b.className = b.getAttribute('data-filter') === activeVerdict ? activeVer : inactiveVer;
-      });
-      if (countEl) countEl.textContent = `Showing ${shown} / ${cards.length}`;
+      if (count) count.textContent = `Showing ${shown} / ${cards.length}`;
+      if (empty) empty.hidden = shown > 0;
     }
 
-    catBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCat = btn.getAttribute('data-cat') || 'All';
-        renderFilter();
-      });
-    });
+    function updateFilter(key: string, value: string) {
+      const url = new URL(window.location.href);
+      if (value === 'All') url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+      history.replaceState(history.state, '', url);
+      renderFilters();
+    }
 
-    verdictBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeVerdict = btn.getAttribute('data-filter') || 'All';
-        renderFilter();
-      });
-    });
-
-    renderFilter();
+    categoryButtons.forEach((button) =>
+      button.addEventListener('click', () => updateFilter('category', button.dataset.cat ?? 'All')),
+    );
+    verdictButtons.forEach((button) =>
+      button.addEventListener('click', () => updateFilter('verdict', button.dataset.filter ?? 'All')),
+    );
+    window.addEventListener('popstate', renderFilters);
+    renderFilters();
   </script>
 </BaseLayout>

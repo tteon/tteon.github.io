@@ -1,0 +1,19 @@
+---
+const links = [
+  { label: 'Experiments', href: '/experiments/' },
+  { label: 'Insights & Playbook', href: '/insights/' },
+  { label: 'Catalog', href: '/archive/' },
+];
+---
+
+<nav aria-label="Research" class="mb-7 flex flex-wrap gap-1 border-b border-stone-200 dark:border-zinc-800">
+  {links.map(({ label, href }) => (
+    <a
+      href={href}
+      aria-current={Astro.url.pathname === href ? 'page' : undefined}
+      class="border-b-2 border-transparent px-2.5 py-2 text-sm text-stone-600 hover:text-blue-800 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-blue-800 dark:text-zinc-400 dark:hover:text-cyan-300 dark:aria-[current=page]:border-cyan-400 dark:aria-[current=page]:text-cyan-300"
+    >
+      {label}
+    </a>
+  ))}
+</nav>

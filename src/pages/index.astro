@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ExperimentCard from '../components/ExperimentCard.astro';
-import { getCollection } from 'astro:content';
+import { getPublishedCollection } from '../lib/published-content';
 import { EXPERIMENT_CATEGORIES } from '../content.config';
+import { emailLink, graphInterview, graphUserGroup, personSchema } from '../lib/profile';
+import { systems } from '../lib/systems';
 
-const experiments = (await getCollection('experiments'))
+const experiments = (await getPublishedCollection('experiments'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 const catSummary = EXPERIMENT_CATEGORIES.map((name) => ({
@@ -12,7 +14,7 @@ const catSummary = EXPERIMENT_CATEGORIES.map((name) => ({
   count: experiments.filter((e) => e.data.category === name).length,
 }));
 
-const writings = (await getCollection('writing'))
+const writings = (await getPublishedCollection('writing'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 function estReadTime(body?: string): string {
@@ -20,72 +22,91 @@ function estReadTime(body?: string): string {
   return `${Math.max(1, Math.round(words / 200))} min read`;
 }
 
-const systems = [
-  {
-    name: 'SEOCHO',
-    desc: 'Ontology-first graph memory & multi-engine agent runtime.',
-    href: '/about/#seocho',
-    external: false,
-    tag: 'GraphRAG · Ontology · Runtime',
-  },
-  {
-    name: 'Auto-Ontology Bench',
-    desc: '1,600-request paired McNemar suite across Postgres and Neo4j.',
-    href: 'https://github.com/tteon/auto-ontology-bench',
-    external: true,
-    tag: 'Benchmark · SQL/Cypher',
-  },
-  {
-    name: 'GARE2E & FinBench',
-    desc: 'SHA-256-verified graph RAG audit and DB replay harnesses.',
-    href: 'https://github.com/tteon/gare2e',
-    external: true,
-    tag: 'Reproducibility · Audit',
-  },
-  {
-    name: 'KV-Cache & BDI Agents',
-    desc: 'Multi-agent BDI RDF orchestration, Beads tracking, vLLM traces, and analytical CXL/RDMA notes.',
-    href: '/experiments/2026-11-24-bdi-agent-ontology-beads-synergy/',
-    external: false,
-    tag: 'BDI · Beads · Serving',
-  },
+const description = 'Yitae Jeong (tteon) works on CXL memory for LLM inference and graph systems. Explore his projects, talks, experiments, and GraphUserGroup interviews.';
+const person = personSchema(Astro.site);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'Yitae Jeong',
+      url: new URL('/', Astro.site).href,
+      description,
+      publisher: { '@id': person['@id'] },
+    },
+    person,
+  ],
+};
+const highlights = [
+  'KCC 2026 Best Tutorial',
+  'NODES 2026 & KGC 2026 Sole Korean Speaker',
+  'LoG 2026 Poster',
+  'AI Summit Seoul 2026 Panel Moderator',
 ];
 ---
 
-<BaseLayout title="Yitae Jeong (tteon) — Systems & Graph AI Research">
-  <section class="pb-10 border-b border-stone-200 dark:border-zinc-800/80 max-w-3xl">
-    <p class="font-mono text-xs text-blue-800 dark:text-cyan-400 mb-3">
-      Yitae Jeong · XCENA · Seoul
-    </p>
-    <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-stone-950 dark:text-white leading-[1.18] mb-4">
-      Systems notes &amp; reproducible experiments on graph runtimes, ontology agents, and LLM serving.
-    </h1>
-    <p class="text-base text-stone-600 dark:text-zinc-400 leading-relaxed mb-6">
-      Every post pairs an architecture diagram or publication plot with raw artifact verification, explicit failure boundaries, and practical engineering takeaways.
-    </p>
-    <div class="flex flex-wrap gap-3 font-mono text-xs">
-      <a href="/experiments/" class="rounded-lg bg-stone-900 text-white dark:bg-zinc-100 dark:text-zinc-950 px-4 py-2 font-medium hover:opacity-90 transition-opacity">
-        Browse Experiments →
-      </a>
-      <a href="/insights/" class="rounded-lg border border-blue-700/40 dark:border-cyan-500/40 bg-blue-500/5 dark:bg-cyan-500/10 px-4 py-2 text-blue-800 dark:text-cyan-300 font-medium hover:border-blue-700 transition-colors">
-        Insights &amp; Playbook
-      </a>
-      <a href="/writing/" class="rounded-lg border border-stone-300 dark:border-zinc-700 px-4 py-2 text-stone-700 dark:text-zinc-300 hover:border-stone-500 transition-colors">
-        Architecture Notes
-      </a>
-      <a href="/about/" class="rounded-lg border border-stone-300 dark:border-zinc-700 px-4 py-2 text-stone-700 dark:text-zinc-300 hover:border-stone-500 transition-colors">
-        About
-      </a>
+<BaseLayout title="Yitae Jeong (tteon) — CXL Memory, Graph Systems & LLM Inference" {description} {jsonLd}>
+  <section class="flex flex-col-reverse gap-6 border-b border-stone-200 pb-8 dark:border-zinc-800/80 md:flex-row md:items-center md:justify-between md:gap-8">
+    <div class="max-w-2xl">
+      <p class="mb-3 font-mono text-xs leading-relaxed text-blue-800 dark:text-cyan-400">
+        Yitae Jeong (tteon) · Field Application Engineer at XCENA · Seoul
+      </p>
+      <h1 class="mb-4 text-balance text-[1.65rem] font-semibold leading-tight tracking-tight text-stone-950 dark:text-white sm:text-3xl lg:text-4xl">
+        Measuring where graphs, ontologies, and CXL memory actually help LLM agents.
+      </h1>
+      <p class="mb-6 max-w-xl text-base leading-relaxed text-stone-600 dark:text-zinc-400">
+        I work on CXL/RDMA memory hierarchies, vLLM/LMCache KV-cache tiering, and ontology-guided graph federation — publishing hypothesis-first benchmarks, open failures, and GraphUserGroup interviews.
+      </p>
+      <div class="flex flex-wrap gap-2.5 font-mono text-xs">
+        <a href="/projects/" class="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white transition-opacity hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-950">Projects &amp; Talks →</a>
+        <a href="/experiments/" class="rounded-lg border border-blue-700/40 bg-blue-500/5 px-4 py-2 font-medium text-blue-800 transition-colors hover:border-blue-700 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:border-cyan-400">Browse Experiments</a>
+        <a href="/about/" class="rounded-lg border border-stone-300 px-4 py-2 text-stone-700 transition-colors hover:border-stone-500 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-500">About &amp; Bio</a>
+        <a href={emailLink} class="rounded-lg border border-stone-300 px-4 py-2 text-stone-700 transition-colors hover:border-stone-500 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-500">Email</a>
+      </div>
     </div>
+    <figure class="w-full max-w-[360px] shrink-0 md:w-80 lg:w-[360px]">
+      <img src="/images/yitae-portrait.jpg" width="960" height="720" alt="Yitae Jeong on Roosevelt Island with the Queensboro Bridge behind him" class="aspect-[4/3] w-full rounded-2xl border border-stone-200 object-cover shadow-sm dark:border-zinc-700/80" />
+    </figure>
+  </section>
+
+  <ul aria-label="Speaking and community highlights" class="flex flex-wrap gap-2 border-b border-stone-200 py-4 font-mono text-xs text-stone-600 dark:border-zinc-800/80 dark:text-zinc-300">
+    {highlights.map((label) => (
+      <li><a href="/projects/#talks" class="inline-block rounded-md border border-stone-200/90 bg-white/70 px-2.5 py-1 transition-colors hover:border-blue-600/50 hover:text-blue-800 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-cyan-500/50 dark:hover:text-cyan-400">{label}</a></li>
+    ))}
+    <li><a href={graphUserGroup} class="inline-block rounded-md border border-stone-200/90 bg-white/70 px-2.5 py-1 transition-colors hover:border-blue-600/50 hover:text-blue-800 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-cyan-500/50 dark:hover:text-cyan-400">GraphUserGroup ↗</a></li>
+  </ul>
+
+  <section class="border-b border-stone-200 py-8 dark:border-zinc-800/80">
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">Selected Systems &amp; Talks</h2>
+      <a href="/projects/" class="font-mono text-xs text-blue-800 hover:underline dark:text-cyan-400">All projects &amp; talks →</a>
+    </div>
+    <div class="grid gap-3.5 sm:grid-cols-2">
+      {systems.map(({ name, summary, links }) => (
+        <article class="rounded-xl border border-stone-200 bg-white/70 p-4 dark:border-zinc-800/80 dark:bg-zinc-900/30">
+          <h3 class="mb-1.5 text-sm font-semibold text-stone-900 dark:text-zinc-100">{name}</h3>
+          <p class="mb-2.5 text-sm leading-relaxed text-stone-600 dark:text-zinc-400">{summary}</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs">
+            {links.map(({ label, href }) => (
+              <a href={href} class="text-blue-800 hover:underline dark:text-cyan-400">{label} {href.startsWith('https:') ? '↗' : '→'}</a>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+    <a href="/projects/#talks" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200/80 bg-stone-100/80 px-4 py-3 text-sm text-stone-700 transition-colors hover:border-blue-600/40 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-200 dark:hover:border-cyan-500/40">
+      <span><strong class="font-medium text-stone-900 dark:text-white">Talks &amp; Tutorials:</strong> KCC 2026 Best Tutorial · NODES &amp; KGC 2026 · LoG 2026 · vLLM Korea</span>
+      <span class="font-mono text-xs text-blue-800 dark:text-cyan-400">All 6 talks →</span>
+    </a>
   </section>
 
   <section class="py-8 border-b border-stone-200 dark:border-zinc-800/80">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
       <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">High-Signal Research Findings</h2>
-      <a href="/insights/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">Full playbook &amp; 6 checklists →</a>
+      <a href="/insights/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">Insights &amp; Playbook →</a>
     </div>
     <p class="text-sm text-stone-500 dark:text-zinc-400 mb-4">
-      Counter-intuitive empirical rules mined via Codex + Claude + Antigravity deliberation that teams revisit before building GraphRAG, agent, or KV pipelines.
+      Counter-intuitive empirical findings from controlled benchmarks on GraphRAG, ontology grounding, agents, and KV-cache serving.
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
       <a href="/experiments/2026-11-15-auto-ontology-postgres-vs-neo4j/" class="rounded-xl border border-stone-200 dark:border-zinc-800 p-3.5 bg-white/70 dark:bg-zinc-900/35 hover:border-blue-600/40 dark:hover:border-cyan-500/40 transition-colors">
@@ -110,8 +131,8 @@ const systems = [
   <section class="py-10 border-b border-stone-200 dark:border-zinc-800/80">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
       <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">Experiment Log by Category</h2>
-      <div class="flex items-center gap-4 font-mono text-xs">
-        <a href="/archive/" class="text-stone-600 dark:text-zinc-300 hover:underline">Full Local Catalog &amp; Backlog →</a>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs">
+        <a href="/insights/" class="text-stone-600 dark:text-zinc-300 hover:underline">Insights &amp; Playbook →</a>
         <a href="/experiments/" class="text-blue-800 dark:text-cyan-400 hover:underline">Filter by category / verdict →</a>
       </div>
     </div>
@@ -142,14 +163,17 @@ const systems = [
     )}
   </section>
 
-  <section class="py-10 border-b border-stone-200 dark:border-zinc-800/80">
-    <div class="flex items-baseline justify-between mb-4">
-      <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">Technical Writing</h2>
-      <a href="/writing/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">All notes →</a>
+  <section class="pt-10">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+      <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">Writing &amp; Graph Interviews</h2>
+      <a href="/writing/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">All writing →</a>
     </div>
+    <p class="mb-2 text-sm text-stone-600 dark:text-zinc-400">
+      Systems notes and takeaways from the <a href={graphInterview} class="text-blue-800 hover:underline dark:text-cyan-400">GraphUserGroup interview series</a>.
+    </p>
     <div class="divide-y divide-stone-200/80 dark:divide-zinc-800/80">
       {writings.map((post) => (
-        <a href={`/writing/${post.id}/`} class="group block py-4 hover:bg-stone-100/50 dark:hover:bg-zinc-900/35 -mx-3 px-3 rounded-xl transition-colors">
+        <a href={`/writing/${post.id}/`} class="group block py-4 px-2 hover:bg-stone-100/50 dark:hover:bg-zinc-900/35 rounded-lg transition-colors">
           <div class="flex items-center gap-2 font-mono text-xs text-stone-500 dark:text-zinc-400 mb-1">
             <span>{post.data.date.toISOString().slice(0, 10)}</span>
             <span>·</span>
@@ -161,30 +185,6 @@ const systems = [
             {post.data.title}
           </h3>
           <p class="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">{post.data.summary}</p>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section class="pt-10">
-    <div class="flex items-baseline justify-between mb-4">
-      <h2 class="text-xl font-semibold tracking-tight text-stone-950 dark:text-white">Systems &amp; Research Repositories</h2>
-      <a href="/projects/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">All projects &amp; talks →</a>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {systems.map((p) => (
-        <a
-          href={p.href}
-          target={p.external ? '_blank' : undefined}
-          rel={p.external ? 'noreferrer' : undefined}
-          class="group rounded-xl border border-stone-200 dark:border-zinc-800/80 p-4 bg-white/70 dark:bg-zinc-900/30 hover:border-blue-600/40 dark:hover:border-cyan-500/40 transition-colors"
-        >
-          <div class="flex items-center justify-between mb-1.5">
-            <h3 class="font-semibold text-sm text-stone-900 dark:text-zinc-100 group-hover:text-blue-800 dark:group-hover:text-cyan-300">{p.name}</h3>
-            <span class="font-mono text-[11px] text-stone-400">{p.external ? '↗' : '→'}</span>
-          </div>
-          <p class="text-xs sm:text-sm text-stone-600 dark:text-zinc-400 leading-relaxed mb-2">{p.desc}</p>
-          <span class="font-mono text-[11px] text-blue-800 dark:text-cyan-400">{p.tag}</span>
         </a>
       ))}
     </div>

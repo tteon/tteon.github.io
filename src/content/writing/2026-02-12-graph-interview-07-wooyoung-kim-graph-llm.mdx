@@ -1,0 +1,105 @@
+---
+title: "Integrating Graph Knowledge into LLMs: From Multi-hop Linearization and GP-DPO to Token Information Bottlenecks"
+date: 2026-02-12
+category: "Architecture"
+takeaways:
+  - "Industry demand concentrates on Discrete Graph-to-Text prompting over Continuous GNN vector injection because closed API LLMs expose no internal embedding space."
+  - "Human-fluent KG-to-Text (23.8 Avg on LLaMa2) can underperform dumb template Linearization (27.5); optimizing a small paraphraser directly against Solver accuracy with Query Context + DPO lifts performance to 36.7."
+  - "In Continuous GNN summarization (GNS), raising graph token counts increases covariance Trace monotonically (33.1 -> 1776.3) while Participation Ratio saturates after 8 tokens (2.58 -> 2.90 -> 2.82), explaining why WebQSP Hits@1 peaks at 8 tokens (73.28) and drops at 16/32."
+soWhat: "Choose Graph-to-Text + Query-aware DPO when serving closed API LLMs or strict enterprise domains; reserve multi-token GNN pooling for open-weight models and stop scaling graph tokens once Participation Ratio plateaus. For large production KGs, pair high-recall coarse filtering with LLM-agent pruning instead of brittle PCST thresholds alone."
+related:
+  - label: "Hypergraph Neural Networks and N-ary HyperGraphRAG: From 2-Stage Message Passing to Reality-Checked Adoption"
+    href: "/writing/2025-10-23-graph-interview-04-sunwoo-kim-hypergraph/"
+  - label: "The Economics of Knowledge Graph Extraction: Cloud Lite vs. Reasoning Models vs. Self-Hosted GPUs"
+    href: "/writing/2026-01-23-graph-interview-06-bryan-lee-kg-extraction/"
+  - label: "Federated Query Partitioning, Rust Bolt Middleware, and Runtime Routing in Neo4j"
+    href: "/writing/2026-11-12-neo4j-runtime-and-rust-bolt-routing/"
+tags: ["graphrag", "gnn", "dpo", "kgqa", "ontology", "graph-interview"]
+summary: "Technical distillation of Graph Interview #7 with Dr. Wooyoung Kim (Yonsei University): why naive Graph-to-Text trails templates, how GP-DPO rescues retrieval errors, and why graph token scaling hits an information-utilization wall at 8 tokens."
+sourceNote: "40_Knowledge/outputs/2026-02-12-graph-interview-07-wooyoung-kim-graph-llm.md"
+---
+
+import Diagram from '../../components/Diagram.astro';
+import Callout from '../../components/Callout.astro';
+
+In **Graph Interview #7** with **Graph User Group (GUG)**, **[Dr. Wooyoung Kim](https://timothy-coshin.github.io/?ref=graphusergroup.com)** (Postdoctoral Researcher, Smart Systems Lab, Yonsei University; [slides](https://drive.google.com/file/d/1sc9V5KEPxUKU1vfZJf8pn3Ko2GqMw0AQ/view?usp=share_link&ref=graphusergroup.com)) walked through three linked papers from his Ph.D. dissertation—**KGPC**, **GP-DPO (`WWW '26`)**, and **GNS (`Information Fusion`)**—followed by an architectural Q&A on production scaling, `G-Retriever` (`PCST`) recall bottlenecks, and host experiments comparing LPG vs. RDF (`FIBO`) in `FinDER`.
+
+<Diagram title="Three Ways to Inject Graph Knowledge into LLMs" caption="Taxonomy presented in Graph Interview #7: Implicit pre-training vs. Explicit Discrete prompting (API-compatible) vs. Explicit Continuous GNN pooling (open-weight LLMs only).">
+  <svg viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Taxonomy of LLM with Graph methods: Implicit pretraining, Explicit Discrete prompting, Explicit Continuous prompting">
+    <rect x="14" y="76" width="136" height="68" rx="8" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.6"/>
+    <text x="82" y="106" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="12" font-weight="bold">LLM + Graph</text>
+    <text x="82" y="125" text-anchor="middle" fill="currentColor" opacity="0.7" font-family="sans-serif" font-size="10">Integration Axis</text>
+
+    <path d="M150 100 L190 48" stroke="var(--svg-amber)" stroke-width="1.6"/>
+    <path d="M150 110 L190 110" stroke="var(--svg-blue)" stroke-width="1.8"/>
+    <path d="M150 120 L190 172" stroke="var(--svg-green)" stroke-width="1.6"/>
+
+    <rect x="192" y="16" width="552" height="54" rx="8" stroke="var(--svg-amber)" stroke-width="1.5" fill="var(--svg-amber)" fill-opacity="0.06"/>
+    <text x="210" y="38" fill="var(--svg-amber)" font-family="monospace" font-size="11" font-weight="bold">1. Implicit (KGPC) — Multi-hop Linearization + MLM Pre-training</text>
+    <text x="210" y="56" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">No retrieval at inference; excels on 2–3 hop reasoning (MetaQA 61.8 Avg), but static knowledge &amp; costly retraining.</text>
+
+    <rect x="192" y="83" width="552" height="54" rx="8" stroke="var(--svg-blue)" stroke-width="1.8" fill="var(--svg-blue)" fill-opacity="0.07"/>
+    <text x="210" y="105" fill="var(--svg-blue)" font-family="monospace" font-size="11" font-weight="bold">2. Explicit Discrete (GP-DPO) — Query-Aware DPO Graph Paraphraser</text>
+    <text x="210" y="123" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Works with Closed API LLMs (highest industry demand); lifts LLaMa2 Avg 27.5 -&gt; 36.7 &amp; transfers across solvers.</text>
+
+    <rect x="192" y="150" width="552" height="54" rx="8" stroke="var(--svg-green)" stroke-width="1.5" fill="var(--svg-green)" fill-opacity="0.06"/>
+    <text x="210" y="172" fill="var(--svg-green)" font-family="monospace" font-size="11" font-weight="bold">3. Explicit Continuous (GNS) — K-Means + Learnable Graph Pooling Tokens</text>
+    <text x="210" y="190" fill="currentColor" opacity="0.85" font-family="sans-serif" font-size="11">Scales to large subgraphs on open-weight LLMs (83.43 Avg vs G-Retriever 78.99); peaks at 8 tokens before PR saturates.</text>
+  </svg>
+</Diagram>
+
+## 1. Thesis 1 (KGPC): Multi-Hop Structure Beats Plain Domain Text
+
+Originated during a 2023 LG AI Research internship to test whether baking Knowledge Graphs directly into LM weights via Masked Language Modeling (MLM) actually outperforms same-domain unstructured text. Rather than linearizing isolated single triples like `SKILL`, **KGPC** chains `1-hop`, `2-hop`, and `3-hop` paths before applying salient span (entity) masking.
+
+* **MetaQA Benchmark**: Plain `T5` (`32.9` Avg), `C4-T5` (`31.7`), and same-domain `MovieText-T5` (`36.1`) trail **`KGPC` (`61.8` Avg)**. Crucially, single-triple `SKILL` leads on trivial 1-hop questions (`71.4`) yet drops sharply on 2-hop (`33.5`) and 3-hop (`43.4`), whereas multi-hop linearization stays resilient (`52.6/53.7` 2-hop, `67.0/67.5` 3-hop) and beats one-shot `GPT-3.5` (`36.4` EM).
+* **Knowledge Injection Proof**: Evaluating MLM checkpoints zero-shot on the LAMA Probe yields strong negative Pearson correlations between MLM loss and `P@1` (`Google-RE -0.720`, `T-REx -0.891`, `ConceptNet -0.976`). In Q&amp;A, attention maps visually showed **entity/relation block clustering** when pre-trained on linearized triples instead of flat text.
+
+## 2. Thesis 2 (GP-DPO / WWW '26): Why Naive Graph-to-Text Trails Simple Templates
+
+In production, Continuous GNN embedding injection hits a hard deployment wall: **closed-weight API LLMs (GPT, Claude, Gemini) do not expose their internal word-embedding input layer**. That explains why enterprise demand stays concentrated in **Discrete Graph-to-Text prompting**.
+
+However, Dr. Kim highlighted a counter-intuitive failure mode in prior work: **human-fluent conversion is misaligned with Solver LLM accuracy**.
+
+| Solver LLM | Method | SimQ | WebQSP | Mintaka | Average EM | Observation |
+|---|---|---:|---:|---:|---:|---|
+| LLaMa2-7B | Without KG | 9.82 | 26.22 | 29.20 | 21.7 | Parametric baseline only |
+| LLaMa2-7B | `Linearization` (Template) | 28.95 | 30.81 | 22.88 | 27.5 | Simple triple templates set a high bar |
+| LLaMa2-7B | `KG2T` (WebNLG Human Style) | 24.77 | 27.32 | 19.26 | **23.8** | **Underperforms simple templates** |
+| LLaMa2-7B | Frozen `Graph Paraphraser` | 24.63 | 31.80 | 33.22 | 29.9 | Untrained paraphraser still sub-optimal |
+| LLaMa2-7B | `GP-SFT` (Positive-only SFT) | 24.49 | 33.20 | 34.85 | 30.8 | SFT gains remain unstable across sets |
+| LLaMa2-7B | **`GP-DPO` (Query + DPO)** | **30.72** | **39.58** | **39.88** | **36.7** | **Consistent win (+43% vs unconditioned baseline)** |
+
+1. **Two-Phase Black-Box Optimization**: In Exploration, a small `Graph Paraphraser` generates candidate text descriptions via top-p sampling conditioned on **both retrieved triples and the user query**, while a frozen Solver LLM scores them by exact answer correctness (`Pos` vs `Neg`). In Exploitation, DPO aligns the paraphraser without ever touching Solver weights—viable with paraphrasers as small as `Gemma 4B` (though `Gemma 270M` proved too small).
+2. **Transfer &amp; Error Recovery**: Trained only on `SimQ`, `GP-DPO` transfers cleanly zero-shot to `WebQSP` and `Mintaka` (`0.85–1.17` relative ratio) and survives swapping Solver LLMs (`LLaMa2` ↔ `Mistral`, `0.91–1.14` ratio). Qualitative ablations also showed the paraphraser softening both **grounding failures** and **noisy retrieval triples** via compact factual cues.
+
+<Callout type="note" title="Practical Rule on Graph Verbalization">
+Unless you optimize conversion specifically for downstream reasoning using query context and solver preference feedback, skip fragile LLM verbalization passes and keep deterministic triple templates (`Linearization`). Adding an extra small LLM call once per retrieved triple list adds manageable latency, whereas human-style rewriting without task alignment hurts precision.
+</Callout>
+
+## 3. Thesis 3 (GNS / Information Fusion): Why Graph Token Scaling Breaks Past 8 Tokens
+
+For open-weight LLMs handling large subgraphs, discrete text explodes prompt length while single-vector graph pooling loses structural nuance. **GNS** resolves this middle ground via three steps:
+1. **Query-Aware Early Fusion**: Insert the embedded query as a virtual node linked to all subgraph nodes and run message passing.
+2. **Embedding Clustering**: Partition updated node embeddings via `K-Means` (robust against substituting `GMM`).
+3. **Learnable Graph Pooling Tokens**: Initialize one learnable token per cluster, update via cluster-scoped message passing, and project via MLP into the LLM embedding layer.
+
+Across `ExplaGraphs` (`92.33`), `SceneGraphs` (`84.68`), and `WebQSP` (`73.28`), GNS with 8 tokens reaches **`83.43` Average**—outperforming `G-Retriever` (`78.99`), `Graph Token` (`63.72`), and `Prompt Tuning` (`56.46`).
+
+### Proving the Bottleneck Mathematically (Covariance Trace vs. Participation Ratio)
+
+Why did performance peak at **8 tokens** and drop at **16** and **32**? Evaluating the test-set covariance matrix `C` of projected graph tokens reveals two diverging curves:
+
+| Graph Token Count | 1 | 2 | 4 | 8 (Peak) | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| **WebQSP `Hits@1`** | 70.52 | 71.31 | 71.13 | **73.28** | 72.14 | 71.06 |
+| **Total Info Capacity (`sqrt(Trace) × k`)** | 33.13 | 208.17 | 481.08 | 667.70 | 849.92 | **1776.28** |
+| **Participation Ratio (`PR`)** | 1.08 | 1.09 | 1.42 | **2.58** | 2.90 | 2.82 |
+
+Total capacity keeps growing, but **Participation Ratio**—measuring how evenly variance distributes across independent dimensions rather than repeating identical features—plateaus sharply right after 8 tokens. Beyond that inflection point, extra tokens inject redundant noise into the LLM's context. (In stratified size checks, only the top-10% largest subgraphs benefited from moving up to `32` tokens.)
+
+## 4. Open Engineering Takeaways from Q&amp;A and Host FinDER Demo
+
+* **PCST Recall Ceiling &amp; Two-Track Subgraph Retrieval**: Heuristic subgraph extractors like `PCST` in `G-Retriever` often under-retrieve (low recall); relaxing constraints explodes candidate node counts for GNN encoders on supernode graphs (`O(n^2)` fan-out). Dr. Kim argued for a **Two-Track pipeline**: use high-recall coarse filtering first, then refine with **LLM-agent pruning**.
+* **Question–Chunk Bipartite Graphs**: When entity extraction cost stalls production deployment, linking user queries, semantic chunks, and click/answer feedback forms a natural **bipartite graph** (closer to recommender systems) without brittle triple schemas.
+* **Ontology Identifier Tokenization (`FinDER` Host Demo)**: Comparing `LPG` vs. `RDF (FIBO)` on `GPT-OSS 120B` (`vLLM`, `Cold/Warm KV Cache`), host Yitae Jeong noted that hyphenated/prefixed ontology URIs such as `fibo-fbc-fi-fi:hasParValue` fracture into noisy sub-tokens under LLM tokenizers—an often overlooked factor when evaluating RDF vs. LPG accuracy.
