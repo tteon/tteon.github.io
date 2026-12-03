@@ -9,7 +9,9 @@
     "build": "node scripts/clean-astro-cache.mjs --ci && astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check:links": "bash scripts/check-built-links.sh"
+    "check:links": "bash scripts/check-built-links.sh",
+    "check:safety": "bash scripts/check-safety.sh",
+    "check": "npm run build && npm run check:links && npm run check:safety"
   },
   "dependencies": {
     "astro": "^5.6.1",

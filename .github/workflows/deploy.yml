@@ -22,10 +22,17 @@ jobs:
           node-version: 20
       - name: Install Dependencies
         run: npm ci
+      - name: Install Safety Check Dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/safety-venv"
+          "$RUNNER_TEMP/safety-venv/bin/python" -m pip install PyYAML==6.0.3
+          echo "$RUNNER_TEMP/safety-venv/bin" >> "$GITHUB_PATH"
       - name: Build Astro Site
         run: npm run build
       - name: Verify Internal Links
         run: npm run check:links
+      - name: Verify Safety & Privacy Gates
+        run: npm run check:safety
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

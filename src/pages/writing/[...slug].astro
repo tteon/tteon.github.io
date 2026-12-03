@@ -20,7 +20,12 @@ const words = (entry.body || '').trim().split(/\s+/).filter(Boolean).length;
 const readTime = `${Math.max(1, Math.round(words / 200))} min read`;
 ---
 
-<BaseLayout title={`${d.title} — Yitae Jeong`} description={d.summary} ogType="article">
+<BaseLayout
+  title={`${d.title} — Yitae Jeong`}
+  description={d.summary}
+  ogImage={d.ogImage}
+  ogType="article"
+>
   <div class="mb-5">
     <a href="/writing/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">← Back to Writing</a>
   </div>

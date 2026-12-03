@@ -28,7 +28,12 @@ const verdictBadge: Record<string, string> = {
 };
 ---
 
-<BaseLayout title={`${d.title} — Yitae Jeong`} description={d.summary} ogType="article">
+<BaseLayout
+  title={`${d.title} — Yitae Jeong`}
+  description={d.summary}
+  ogImage={d.ogImage || d.figures?.[0]?.src}
+  ogType="article"
+>
   <div class="mb-5">
     <a href="/experiments/" class="font-mono text-xs text-blue-800 dark:text-cyan-400 hover:underline">← Back to Experiments</a>
   </div>
