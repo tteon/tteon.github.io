@@ -4,6 +4,7 @@ export const github = 'https://github.com/tteon';
 export const linkedin = 'https://www.linkedin.com/in/yitaejeong/';
 export const graphUserGroup = 'https://www.graphusergroup.com/';
 export const graphInterview = `${graphUserGroup}graphinterview/`;
+export const graphYoutube = 'https://www.youtube.com/@graphusergroup';
 export const graphAuthor = `${graphUserGroup}author/leetaejeong/`;
 
 export function personSchema(site: URL | undefined) {

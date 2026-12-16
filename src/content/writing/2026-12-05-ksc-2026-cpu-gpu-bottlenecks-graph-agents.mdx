@@ -1,0 +1,41 @@
+---
+title: "Beyond GPU Inference: Understanding CPU-GPU Bottlenecks in Graph Agents (KSC 2026 Tutorial)"
+date: 2026-12-05
+draft: false
+category: "Systems"
+tags: ["graph-agents", "graph-cot", "neo4j", "kv-cache", "finbench", "ksc2026"]
+summary: "An English companion to Yitae Jeong’s KSC 2026 tutorial guide on tracing graph-agent latency across Neo4j, tool output, and GPU prefill and KV-cache reuse."
+takeaways:
+  - "A custom 24-hour first-retransfer and ownership query used synthetic data following the FinBench schema. Before attaching an LLM, expanding the intermediate account’s outgoing candidate edges from 1 to 4,599 raised median first-retransfer query latency from 5.5 ms to 33.2 ms."
+  - "A filtered hub-account lookup returned 1 row and performed 9,206 logical data accesses in Neo4j. A small tool response can still take substantial database work to produce."
+  - "The Graph Chain-of-Thought (Graph CoT) tutorial uses GRBench-style multi-hop tasks on FinBench SF10 to plan three checks: Neo4j execution plans, tokens added to next-turn prefill, and whether GPU work overlaps with database waits and returning sessions reuse their KV cache."
+soWhat: "Trace a Graph CoT turn from Neo4j’s logical data accesses through tool-output tokens and concurrent KV-cache reuse. Compare your predicted bottleneck with measured traces before and after each query, payload, or serving change."
+sourceNote: "English companion summary of the Korean KSC 2026 tutorial guide published on GraphUserGroup (https://www.graphusergroup.com/ksc-2026-graph-agents-cpu-gpu-bottlenecks/)."
+related:
+  - label: "Neo4j query rewrites and execution plans"
+    href: "/experiments/2026-11-14-aura-nonprofile-dp-and-pyoxigraph/"
+  - label: "KV-cache reuse, decode, and the LRU cliff"
+    href: "/experiments/2026-10-14-kvcache-decode-and-lru-cliff/"
+---
+
+## Follow one graph-agent turn
+
+Suppose an agent needs to find where the recipients of a transfer sent their money next. The first lookup supplies the accounts for the second lookup. In Graph Chain-of-Thought (Graph CoT), the model uses each result to choose what to look up next. The time it takes to answer the question depends on what the database has to read, how much evidence is passed back to the model, and what happens when the model resumes.
+
+The [KSC 2026 tutorial](https://www.kiise.or.kr/conference/KSC/2026/) is designed around FinBench financial graphs and multi-hop questions inspired by GRBench. The exercise starts by predicting the slowest stage and then checking that prediction against a trace. The [original Korean guide on GraphUserGroup](https://www.graphusergroup.com/ksc-2026-graph-agents-cpu-gpu-bottlenecks/) describes the setup and shows the motivating database measurement.
+
+## What the database-only example measured
+
+The query finds the first retransfer within 24 hours of a reported deposit and checks the receiving account’s ownership. With synthetic transactions following the FinBench schema and the time window and selection rule held fixed, the number of outgoing candidate edges at the intermediate account rose from **1 to 4,599**. Median latency for the first-retransfer lookup rose from **5.5 ms to 33.2 ms**. In a filtered lookup on the hub account, Neo4j performed **9,206 logical data accesses** to return **one row**.
+
+Those figures describe Neo4j before the model was attached. The row count describes what left the query, while the logical access count describes work inside the database. In a turn trace, keep the two measures alongside each other. A short response can fit comfortably into the next prompt while the traversal that produced it still holds up the session.
+
+## Compare three stages on the same trace
+
+The tutorial plan calls for comparing accounts with different numbers of transfer relationships on FinBench SF10, with graph scale and lookup windows held fixed. For each multi-hop question, use the trace to decide what to change and what would count as an improvement.
+
+1. **Neo4j execution.** Use the execution plan to see which operations read relationships and how much they read. Change the query structure or where it applies a filter, then compare logical accesses and lookup time with the answer requirements held fixed.
+2. **Tool output and prefill.** Count the input tokens contributed by the returned rows and fields. Trim fields while retaining the evidence the next turn needs, then check how the change affects prefill time and whether the answer still has the evidence it needs.
+3. **Concurrent sessions and KV-cache reuse.** Put database wait intervals and GPU activity on the same timeline. A session that needs its query result has to wait, while the GPU may serve another session. Vary concurrency and check whether a returning session reuses its cached context or recomputes it.
+
+Change one stage at a time. Check whether the predicted delay shrank in the trace and whether the complete answer arrived sooner with the evidence intact.

@@ -29,6 +29,9 @@ jobs:
           echo "$RUNNER_TEMP/safety-venv/bin" >> "$GITHUB_PATH"
       - name: Build Astro Site
         run: npm run build
+        env:
+          PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
+          PUBLIC_GOATCOUNTER_URL: ${{ vars.PUBLIC_GOATCOUNTER_URL }}
       - name: Verify Internal Links
         run: npm run check:links
       - name: Verify Safety & Privacy Gates

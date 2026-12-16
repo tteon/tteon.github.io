@@ -5,6 +5,9 @@ import { getPublishedCollection } from '../lib/published-content';
 import { EXPERIMENT_CATEGORIES } from '../content.config';
 import { emailLink, graphInterview, graphUserGroup, personSchema } from '../lib/profile';
 import { systems } from '../lib/systems';
+import { talkGroups } from '../lib/talks';
+
+const talkCount = talkGroups.reduce((count, { talks }) => count + talks.length, 0);
 
 const experiments = (await getPublishedCollection('experiments'))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
@@ -39,6 +42,7 @@ const jsonLd = {
 };
 const highlights = [
   'KCC 2026 Best Tutorial',
+  'KSC 2026 Tutorial',
   'NODES 2026 & KGC 2026 Sole Korean Speaker',
   'LoG 2026 Poster',
   'AI Summit Seoul 2026 Panel Moderator',
@@ -95,8 +99,8 @@ const highlights = [
       ))}
     </div>
     <a href="/projects/#talks" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200/80 bg-stone-100/80 px-4 py-3 text-sm text-stone-700 transition-colors hover:border-blue-600/40 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-200 dark:hover:border-cyan-500/40">
-      <span><strong class="font-medium text-stone-900 dark:text-white">Talks &amp; Tutorials:</strong> KCC 2026 Best Tutorial · NODES &amp; KGC 2026 · LoG 2026 · vLLM Korea</span>
-      <span class="font-mono text-xs text-blue-800 dark:text-cyan-400">All 6 talks →</span>
+      <span><strong class="font-medium text-stone-900 dark:text-white">Talks &amp; Tutorials:</strong> KCC 2026 Best Tutorial · KSC 2026 Tutorial · NODES &amp; KGC 2026 · LoG 2026</span>
+      <span class="font-mono text-xs text-blue-800 dark:text-cyan-400">All {talkCount} talks →</span>
     </a>
   </section>
 

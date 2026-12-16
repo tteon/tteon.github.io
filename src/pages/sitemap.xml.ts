@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getPublishedCollection } from '../lib/published-content';
 import { escapeXml } from '../lib/xml';
 
-const staticPages = ['/', '/projects/', '/experiments/', '/insights/', '/archive/', '/writing/', '/about/'];
+const staticPages = ['/', '/projects/', '/experiments/', '/insights/', '/archive/', '/writing/', '/about/', '/cv/'];
 
 export const GET: APIRoute = async ({ site }) => {
   const [experiments, writing] = await Promise.all([

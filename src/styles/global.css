@@ -95,3 +95,27 @@
   @apply text-blue-800 dark:text-cyan-400 underline decoration-blue-700/30 dark:decoration-cyan-500/30 underline-offset-4 hover:decoration-blue-700 dark:hover:decoration-cyan-400;
   overflow-wrap: anywhere;
 }
+
+@media print {
+  .print-hidden {
+    display: none !important;
+  }
+
+  body:has(.print-cv) {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+
+  body:has(.print-cv) > main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-cv,
+  .print-cv * {
+    color: #171717 !important;
+    border-color: #aaa !important;
+    text-decoration-color: #777 !important;
+  }
+}

@@ -10,6 +10,7 @@ export const systems = [
     links: [
       { label: 'Docs (seocho.blog)', href: seochoDocs },
       { label: seochoGithubLabel, href: seochoRepo },
+      { label: 'PyPI', href: 'https://pypi.org/project/seocho/' },
     ],
   },
   {

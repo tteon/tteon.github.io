@@ -26,7 +26,14 @@ Start a `draft: true` MDX entry under `src/content/writing/`. Link to the public
 
 ## Update talks and refresh Home
 
-Update accepted, public talks and verified slide and video links in `src/pages/projects.astro`. During the quarterly Home refresh, update the selected projects and talks in `src/pages/index.astro` and check that the featured copy, dates, and links match the current portfolio. Preview changes on desktop and mobile.
+Update accepted, public talks and verified artifact links in `src/lib/talks.ts`. Projects & Talks and the printable CV use that list. During the quarterly Home refresh, update the selected projects and talks in `src/pages/index.astro` and check that the featured copy, dates, and links match the current portfolio. Preview changes on desktop and mobile.
+
+## Enable optional analytics
+
+The default build ships with zero analytics scripts. Each provider can be enabled independently.
+
+1. In the GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add a repository variable. Set `PUBLIC_CF_BEACON_TOKEN` to the public [Cloudflare Web Analytics site token](https://developers.cloudflare.com/web-analytics/faq/) or set `PUBLIC_GOATCOUNTER_URL` to the full [GoatCounter endpoint](https://www.goatcounter.com/help/start), such as `https://MYCODE.goatcounter.com/count`. These values appear in the generated HTML.
+2. Run the **Deploy Portfolio & Experiment Blog** workflow from the Actions tab to rebuild and deploy with the new settings. Delete the variable and run the workflow again to disable its provider.
 
 ## Pre-push review
 

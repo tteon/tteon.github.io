@@ -1,60 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { graphInterview, graphUserGroup } from '../lib/profile';
+import { graphInterview, graphUserGroup, graphYoutube } from '../lib/profile';
 import { systems } from '../lib/systems';
-
-interface Talk {
-  event: string;
-  badge: string;
-  title: string;
-  url?: string;
-}
-
-const talkGroups: { name: string; talks: Talk[] }[] = [
-  {
-    name: 'LLM Inference & Memory Systems',
-    talks: [
-      {
-        event: 'KCC 2026',
-        badge: 'Best Tutorial',
-        title: 'KV Cache Management for LLM Inference with LMCache',
-        url: 'https://github.com/tteon/kcc2026-tutorial',
-      },
-      {
-        event: 'vLLM Korea Meetup',
-        badge: 'Talk',
-        title: 'Next-Generation Memory Architecture: The Impact of CXL Memory on LMCache Multi-Process Mode',
-      },
-    ],
-  },
-  {
-    name: 'Knowledge Graphs & Agentic RAG',
-    talks: [
-      {
-        event: 'LoG 2026',
-        badge: 'Poster',
-        title: "Anchor, Don't Name: What an Ontology Actually Contributes to LLM-Built Knowledge Graphs",
-      },
-      {
-        event: 'NODES 2026',
-        badge: 'Sole Korean Speaker',
-        title: 'Ontology-Guided Graph Federation for Agentic RAG',
-        url: 'https://github.com/tteon/nodes26',
-      },
-      {
-        event: 'KGC 2026',
-        badge: 'Sole Korean Speaker',
-        title: 'Mastering Graph Agents: Unifying LPG & RDF Workflows with Opik for Financial GraphRAG',
-      },
-      {
-        event: 'AI Summit Seoul 2026',
-        badge: 'Panel Moderator',
-        title: 'Practical Applications of Ontology',
-        url: 'https://github.com/tteon/AISummit26',
-      },
-    ],
-  },
-];
+import { talkGroups } from '../lib/talks';
 ---
 
 <BaseLayout title="Projects & Talks — Yitae Jeong" description="Open-source systems, benchmarks, and talks by Yitae Jeong on CXL memory, LLM inference, knowledge graphs, and ontology-guided agents.">
@@ -87,7 +35,7 @@ const talkGroups: { name: string; talks: Talk[] }[] = [
     <h2 id="community" class="mb-1 font-semibold text-stone-950 dark:text-white">Community</h2>
     <p class="text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
       I write and contribute at <a href={graphUserGroup} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">GraphUserGroup</a>
-      {' '}and host its <a href={graphInterview} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">Graph Interview</a> series.
+      {' '}and host its <a href={graphInterview} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">Graph Interview</a> series. Find videos on <a href={graphYoutube} class="font-medium text-blue-800 hover:underline dark:text-cyan-400">YouTube</a>.
     </p>
   </aside>
 
@@ -98,16 +46,22 @@ const talkGroups: { name: string; talks: Talk[] }[] = [
         <div>
           <h3 class="mb-2 font-semibold text-stone-800 dark:text-zinc-200">{name}</h3>
           <ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white/70 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/40">
-            {talks.map(({ event, badge, title, url }) => (
-              <li class="flex flex-col justify-between gap-2 px-4 py-3.5 sm:flex-row sm:items-center">
-                <div>
-                  <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
-                    <span class="font-medium text-blue-800 dark:text-cyan-400">{event}</span>
-                    <span class="rounded bg-stone-100 px-1.5 py-0.5 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">{badge}</span>
-                  </div>
-                  <p class="text-sm font-medium text-stone-900 dark:text-zinc-100">{title}</p>
+            {talks.map(({ event, badge, title, links }) => (
+              <li class="px-4 py-3.5">
+                <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
+                  <span class="font-medium text-blue-800 dark:text-cyan-400">{event}</span>
+                  <span class="rounded bg-stone-100 px-1.5 py-0.5 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">{badge}</span>
                 </div>
-                {url && <a href={url} aria-label={`${event} repository`} class="shrink-0 font-mono text-xs text-blue-800 hover:underline dark:text-cyan-400">Repository ↗</a>}
+                <p class="text-sm font-medium text-stone-900 dark:text-zinc-100">{title}</p>
+                {links && links.length > 0 && (
+                  <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs">
+                    {links.map(({ label, href }) => (
+                      <a href={href} aria-label={`${label} · ${event}`} class="text-blue-800 hover:underline dark:text-cyan-400">
+                        {label} <span aria-hidden="true">{href.startsWith('https:') ? '↗' : '→'}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -115,4 +69,7 @@ const talkGroups: { name: string; talks: Talk[] }[] = [
       ))}
     </div>
   </section>
+  <div class="mt-6">
+    <a href="/cv/" class="font-mono text-xs text-blue-800 hover:underline dark:text-cyan-400">View printable CV →</a>
+  </div>
 </BaseLayout>

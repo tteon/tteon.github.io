@@ -36,7 +36,7 @@ for path in sorted(dist.rglob("*")):
     if path.is_file() and privacy_terms.search(path.read_bytes()):
         failures.append(f"{path}: contains a restricted privacy, vendor, or brand term")
 
-for page in ("index.html", "about/index.html", "projects/index.html", "archive/index.html"):
+for page in ("index.html", "about/index.html", "projects/index.html", "archive/index.html", "cv/index.html"):
     path = dist / page
     if not path.is_file():
         failures.append(f"{path}: required catalog page is missing")
@@ -171,7 +171,7 @@ draft_tracking = "tracked and public restricted drafts" if git else "public rest
 print("All 7 safety checks passed:")
 print("  1. Build output and CNAME")
 print("  2. Site-wide privacy, vendor, and brand terms")
-print("  3. Home, About, Projects, and Archive copy")
+print("  3. Home, About, Projects, Archive, and CV copy")
 print(f"  4. Draft routes, sitemap, and RSS (drafts checked: {len(drafts)})")
 print(f"  5. Restricted draft guard ({draft_tracking})")
 print("  6. Required SEO and social assets")
