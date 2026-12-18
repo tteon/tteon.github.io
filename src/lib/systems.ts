@@ -28,7 +28,7 @@ export const systems = [
     focus: 'SHA-256 artifact manifests and offline replay support reproducibility checks.',
     links: [
       { label: 'GARE2E', href: 'https://github.com/tteon/gare2e' },
-      { label: 'FinBench replay', href: 'https://github.com/tteon/neo4j-ee-finbench' },
+      { label: 'FinBench verification', href: '/experiments/2026-11-18-finbench-offline-verification/' },
     ],
   },
   {
